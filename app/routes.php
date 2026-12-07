@@ -41,5 +41,8 @@
 
 // Première hello 
 Flight::route('GET /', function() {
-    echo 'Hello World!';
+    Flight::redirect('/index');
+});
+Flight::route('/index', function() {
+    Flight::render('index.php');
 });
