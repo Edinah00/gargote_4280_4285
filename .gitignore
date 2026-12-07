@@ -1,0 +1,11 @@
+/vendor/
+
+# Fichiers d'éditeurs et d'IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Base SQLite générée par database/init.php
+/database/app.db
