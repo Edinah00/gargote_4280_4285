@@ -18,5 +18,8 @@ Flight::register('db', 'PDO', array(
 });
 
 Flight::set('flight.views.path', __DIR__ . '/views');
-
+require_once __DIR__ . '/services/Autorisation.php';
+Flight::before('start', function () {
+    Autorisation::verifier();
+});
 require_once __DIR__ . '/routes.php';
