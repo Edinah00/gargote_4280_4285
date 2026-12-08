@@ -10,17 +10,32 @@ class ClientLectureController
         $this->repo = new ClientLectureRepository();
     }
 
-    // GET /clients
+    private const PAR_PAGE = 5;
+
+    // GET /clients?page=2
     public function liste(): void
     {
-        // Message affiché une seule fois (posé par Edinah après une création)
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
+        $total      = $this->repo->compter();
+        $nbPages    = max(1, (int) ceil($total / self::PAR_PAGE));
+
+        // Le numéro vient de l'adresse : on le contrôle toujours
+        $demandee = filter_var(
+            Flight::request()->query->page ?? 1,
+            FILTER_VALIDATE_INT,
+            ['options' => ['default' => 1, 'min_range' => 1]]
+        );
+        $page = min($demandee, $nbPages);   // jamais au-delà de la dernière page
+
         Flight::render('clients/liste', [
-            'clients' => $this->repo->tous(),
-            'flash'   => $flash,
-            'base'    => rtrim(Flight::request()->base, '/'),
+            'clients'  => $this->repo->page($page, self::PAR_PAGE),
+            'page'     => $page,
+            'nbPages'  => $nbPages,
+            'total'    => $total,
+            'flash'    => $flash,
+            'base'     => rtrim(Flight::request()->base, '/'),
         ]);
     }
 }

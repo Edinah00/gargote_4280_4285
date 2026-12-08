@@ -20,3 +20,24 @@
         <?php endforeach; ?>
     </tbody>
 </table>
+<?php if ($nbPages > 1): ?>
+    <nav aria-label="Pagination des clients">
+        <?php if ($page > 1): ?>
+            <a href="<?= $base ?>/clients?page=<?= $page - 1 ?>">Précédent</a>
+        <?php endif; ?>
+
+        <?php for ($i = 1; $i <= $nbPages; $i++): ?>
+            <?php if ($i === $page): ?>
+                <strong aria-current="page"><?= $i ?></strong>
+            <?php else: ?>
+                <a href="<?= $base ?>/clients?page=<?= $i ?>"><?= $i ?></a>
+            <?php endif; ?>
+        <?php endfor; ?>
+
+        <?php if ($page < $nbPages): ?>
+            <a href="<?= $base ?>/clients?page=<?= $page + 1 ?>">Suivant</a>
+        <?php endif; ?>
+    </nav>
+<?php endif; ?>
+
+<p><?= $total ?> client(s) au total, page <?= $page ?> sur <?= $nbPages ?>.</p>
