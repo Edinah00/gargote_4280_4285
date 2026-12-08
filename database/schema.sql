@@ -9,8 +9,7 @@ CREATE TABLE users (
     role          TEXT NOT NULL DEFAULT 'utilisateur'
                   CHECK (role IN ('utilisateur', 'gestionnaire', 'administrateur')),
     is_active     INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
-    created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- reset mot de passe (niveau 3)
@@ -29,7 +28,6 @@ CREATE TABLE customers (
     email      TEXT,
     address    TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at TEXT -- suppression logique
 );
 
@@ -45,7 +43,6 @@ CREATE TABLE products (
     price        INTEGER NOT NULL CHECK (price >= 0), -- Ariary
     is_available INTEGER NOT NULL DEFAULT 1 CHECK (is_available IN (0, 1)),
     created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at   TEXT -- suppression logique
 );
 
@@ -57,7 +54,6 @@ CREATE TABLE orders (
                 CHECK (status IN ('en_cours', 'servie', 'payee', 'annulee')),
     total       INTEGER NOT NULL DEFAULT 0 CHECK (total >= 0),
     ordered_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at  TEXT -- suppression logique
 );
 
