@@ -10,43 +10,90 @@ class ClientController
         $this->repo = new ClientRepository();
     }
 
+    // création
     public function nouveau(): void
     {
-        $this->formulaire(['nom' => '', 'email' => '', 'telephone' => ''], []);
+        $this->formulaire('clients/nouveau', ['nom' => '', 'email' => '', 'telephone' => ''], []);
     }
 
     public function creer(): void
     {
-        $data = Flight::request()->data;
-
-        if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($data->csrf ?? ''))) {
-            Flight::halt(403, 'Requête invalide');
-        }
-
-        $old = [
-            'nom'       => trim($data->nom ?? ''),
-            'email'     => trim($data->email ?? ''),
-            'telephone' => trim($data->telephone ?? ''),
-        ];
+        $this->verifierCsrf();
+        $old = $this->saisie();
         $errors = $this->valider($old);
 
         if ($errors) {
-            $this->formulaire($old, $errors);
+            $this->formulaire('clients/nouveau', $old, $errors);
             return;
         }
 
-        $this->repo->creer(
-            $old['nom'],
-            $old['email'] !== '' ? $old['email'] : null,
-            $old['telephone'] !== '' ? $old['telephone'] : null
-        );
+        $this->repo->creer($old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
 
         // redirection : évite le double envoi
         $_SESSION['flash'] = 'Client créé.';
         Flight::redirect('/clients');
     }
 
-    private function valider(array $d): array
+    // modification
+    public function modifier($id): void
+    {
+        $client = $this->trouverOu404((int) $id);
+        $old = [
+            'nom'       => $client['nom'],
+            'email'     => $client['email'] ?? '',
+            'telephone' => $client['telephone'] ?? '',
+        ];
+        $this->formulaire('clients/modifier', $old, [], (int) $id);
+    }
+
+    public function mettreAJour($id): void
+    {
+        $id = (int) $id;
+        $this->trouverOu404($id);
+        $this->verifierCsrf();
+
+        $old = $this->saisie();
+        $errors = $this->valider($old, $id);
+
+        if ($errors) {
+            $this->formulaire('clients/modifier', $old, $errors, $id);
+            return;
+        }
+
+        $this->repo->modifier($id, $old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
+
+        $_SESSION['flash'] = 'Client modifié.';
+        Flight::redirect('/clients');
+    }
+
+
+    // outils
+    private function trouverOu404(int $id): array
+    {
+        $client = $this->repo->trouver($id);
+        if (!$client) {
+            Flight::notFound();
+            exit;
+        }
+        return $client;
+    }
+
+    private function saisie(): array
+    {
+        $data = Flight::request()->data;
+        return [
+            'nom'       => trim($data->nom ?? ''),
+            'email'     => trim($data->email ?? ''),
+            'telephone' => trim($data->telephone ?? ''),
+        ];
+    }
+
+    private function nul(string $v): ?string
+    {
+        return $v !== '' ? $v : null;
+    }
+
+    private function valider(array $d, ?int $id = null): array
     {
         $errors = [];
 
@@ -67,7 +114,7 @@ class ClientController
         if ($d['telephone'] !== '') {
             if (!preg_match('/^\+?[0-9 ]{8,15}$/', $d['telephone'])) {
                 $errors['telephone'] = 'Téléphone invalide (8 à 15 chiffres).';
-            } elseif ($this->repo->telephoneExiste($d['telephone'])) {
+            } elseif ($this->repo->telephoneExiste($d['telephone'], $id)) {
                 $errors['telephone'] = 'Ce téléphone existe déjà.';
             }
         }
@@ -75,16 +122,35 @@ class ClientController
         return $errors;
     }
 
-    private function formulaire(array $old, array $errors): void
+    private function csrf(): string
     {
         if (empty($_SESSION['csrf'])) {
             $_SESSION['csrf'] = bin2hex(random_bytes(16));
         }
-        Flight::render('clients/nouveau', [
+        return $_SESSION['csrf'];
+    }
+
+    private function verifierCsrf(): void
+    {
+        $token = (string) (Flight::request()->data->csrf ?? '');
+        if (!hash_equals($_SESSION['csrf'] ?? '', $token)) {
+            Flight::halt(403, 'Requête invalide');
+        }
+    }
+
+    private function base(): string
+    {
+        return rtrim(Flight::request()->base, '/');
+    }
+
+    private function formulaire(string $vue, array $old, array $errors, ?int $id = null): void
+    {
+        Flight::render($vue, [
             'old'    => $old,
             'errors' => $errors,
-            'csrf'   => $_SESSION['csrf'],
-            'base'   => rtrim(Flight::request()->base, '/'),
+            'csrf'   => $this->csrf(),
+            'base'   => $this->base(),
+            'id'     => $id,
         ]);
     }
 }

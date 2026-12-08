@@ -14,4 +14,17 @@ class ClientRepository
         $st->execute([':nom' => $nom, ':email' => $email, ':tel' => $tel]);
         return (int) Flight::db()->lastInsertId();
     }
+    public function modifier(int $id, string $nom, ?string $email, ?string $tel): void
+    {
+        $st = Flight::db()->prepare('UPDATE client SET nom = :nom, email = :email, telephone = :tel WHERE id = :id');
+        $st->execute([':nom' => $nom, ':email' => $email, ':tel' => $tel, ':id' => $id]);
+    }
+     public function trouver(int $id): ?array
+    {
+        $st = Flight::db()->prepare('SELECT * FROM client WHERE id = :id AND supprime_le IS NULL');
+        $st->execute([':id' => $id]);
+        return $st->fetch() ?: null;
+    }
+
+    
 }
