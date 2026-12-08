@@ -20,7 +20,7 @@ Depuis la racine du projet :
 
 ```sh
 composer install
-php database/init.php
+./script_creation.sh
 ```
 
 Le script `database/init.php` crée la base SQLite `database/app.db`. Le dossier `database/` doit être accessible en écriture. Pour démarrer le serveur PHP intégré :

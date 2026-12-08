@@ -16,6 +16,8 @@
                 <td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>"><?= htmlspecialchars($c['nom']) ?></a></td>
                 <td><?= htmlspecialchars($c['email'] ?? '') ?></td>
                 <td><?= htmlspecialchars($c['telephone'] ?? '') ?></td>
+                <td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>/modifier">Modifier</a></td>
+                <td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>/supprimer">Supprimer</a></td>
             </tr>
         <?php endforeach; ?>
     </tbody>
