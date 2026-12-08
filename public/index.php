@@ -14,6 +14,8 @@ Flight::route('GET /', function () {
     Flight::redirect('/clients');
 });
 
+session_start();
+
 require __DIR__ . '/../app/routes.php';
 
 Flight::start();

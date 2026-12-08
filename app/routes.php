@@ -2,6 +2,7 @@
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/ClientController.php';
 require_once __DIR__ . '/controllers/ClientLectureController.php';
+require_once __DIR__ . '/erreurs.php';
 
 // Routes de lecture (Mpiaro)
 Flight::route('GET /clients', [new ClientLectureController(), 'liste']);
