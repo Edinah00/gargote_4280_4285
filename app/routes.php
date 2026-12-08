@@ -12,6 +12,8 @@ Flight::route('POST /clients', [new ClientController(), 'creer']);
 Flight::route('GET /clients/@id:[0-9]+', [new ClientLectureController(), 'detail']);
 Flight::route('GET /clients/@id:[0-9]+/modifier', [new ClientController(), 'modifier']);
 Flight::route('POST /clients/@id:[0-9]+', [new ClientController(), 'mettreAJour']);
+Flight::route('GET /clients/@id:[0-9]+/supprimer', [new ClientController(), 'confirmerSuppression']);
+Flight::route('POST /clients/@id:[0-9]+/supprimer', [new ClientController(), 'supprimer']);
 
 // Inscription, connexion, déconnexion (Mpiaro)
 Flight::route('GET /inscription',  [new CompteController(), 'formulaireInscription']);

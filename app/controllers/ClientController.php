@@ -153,4 +153,27 @@ class ClientController
             'id'     => $id,
         ]);
     }
+        // suppression
+    public function confirmerSuppression($id): void
+    {
+        $client = $this->trouverOu404((int) $id);
+        Flight::render('clients/supprimer', [
+            'client' => $client,
+            'csrf'   => $this->csrf(),
+            'base'   => $this->base(),
+        ]);
+    }
+
+    public function supprimer($id): void
+    {
+        $id = (int) $id;
+        $this->trouverOu404($id);
+        $this->verifierCsrf();
+
+        $this->repo->supprimer($id);
+
+        $_SESSION['flash'] = 'Client supprimé.';
+        Flight::redirect('/clients');
+    }
+
 }

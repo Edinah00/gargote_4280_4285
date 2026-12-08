@@ -11,10 +11,13 @@ Flight::register('db', PDO::class, ['sqlite:' . __DIR__ . '/../database/gargote.
 });
 
 Flight::route('GET /', function () {
-    Flight::redirect('/clients');
+    Flight::render('accueil', ['base' => rtrim(Flight::request()->base, '/')]);
 });
 
 session_start();
+
+require_once __DIR__ . '/../app/services/Autorisation.php';
+Flight::before('start', [Autorisation::class, 'verifier']);
 
 require __DIR__ . '/../app/routes.php';
 

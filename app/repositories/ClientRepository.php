@@ -25,6 +25,11 @@ class ClientRepository
         $st->execute([':id' => $id]);
         return $st->fetch() ?: null;
     }
-
+ // suppression logique
+    public function supprimer(int $id): void
+    {
+        $st = Flight::db()->prepare('UPDATE client SET supprime_le = CURRENT_TIMESTAMP WHERE id = :id');
+        $st->execute([':id' => $id]);
+    }
     
 }

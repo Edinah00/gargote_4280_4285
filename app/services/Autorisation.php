@@ -12,17 +12,19 @@ class Autorisation
         $U = self::U; $G = self::G; $A = self::A;
         return [
             // public
-            ['*',    '#^/$#',                          null],
+            ['GET',  '#^/$#',                          null],
             ['*',    '#^/(connexion|inscription)$#',   null],
-            ['*',    '#^/(mot-de-passe-oublie|reinitialiser(/.*)?)$#', null],
+            ['POST', '#^/(mot-de-passe-oublie|reinitialiser(/.*)?)$#', null],
 
             // tout connecté
             ['*',    '#^/(deconnexion|profil)$#',      []],
 
-            // clients
-            ['GET',  '#^/clients(/\d+)?$#',            [$U, $G, $A]],
+            // clients : lecture pour tout compte, écriture U/G, suppression G
+            ['GET',  '#^/clients(?:/\d+)?$#',          [$U, $G, $A]],
+            ['GET',  '#^/clients/(?:nouveau|\d+/modifier)$#', [$U, $G]],
+            ['POST', '#^/clients$#',                   [$U, $G]],
+            ['POST', '#^/clients/\d+$#',               [$U, $G]],
             ['*',    '#^/clients/\d+/supprimer$#',     [$G]],
-            ['*',    '#^/clients(/.*)?$#',             [$U, $G]],
 
             // produits et catégories
             ['GET',  '#^/(produits|categories)(/\d+)?$#', [$U, $G, $A]],
@@ -54,13 +56,11 @@ class Autorisation
         $req = Flight::request();
         $methode = strtoupper($req->method);
         $chemin = rtrim((string) parse_url($req->url, PHP_URL_PATH), '/') ?: '/';
-        $user = self::utilisateur();
-
-        // déjà connecté : pas de connexion ni d'inscription
-        if ($user && preg_match('#^/(connexion|inscription)$#', $chemin)) {
-            Flight::redirect('/');
-            exit;
+        $base = rtrim((string) $req->base, '/');
+        if ($base !== '' && strpos($chemin, $base) === 0) {
+            $chemin = substr($chemin, strlen($base)) ?: '/';
         }
+        $user = self::utilisateur();
 
         // route sans règle : connexion obligatoire
         $roles = [];
@@ -81,7 +81,8 @@ class Autorisation
             exit;
         }
 
-        if ($roles !== [] && !in_array($user['role'] ?? '', $roles, true)) {
+        $role = mb_strtolower(trim((string) ($user['role'] ?? '')));
+        if ($roles !== [] && !in_array($role, $roles, true)) {
             Flight::halt(403, 'Accès refusé');
         }
     }
