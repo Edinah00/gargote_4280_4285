@@ -39,4 +39,19 @@ class UtilisateurRepository
         ]);
         return (int) $this->pdo->lastInsertId();
     }
+
+    /** Utilisateur avec le nom de son rôle, ou null si l'e-mail est inconnu. */
+    public function trouverParEmail(string $email): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT u.id, u.nom_utilisateur, u.email, u.mot_de_passe_hash,
+                    r.nom AS role
+             FROM utilisateur u
+             JOIN role r ON r.id = u.role_id
+             WHERE u.email = :email'
+        );
+        $stmt->execute([':email' => $email]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
 }

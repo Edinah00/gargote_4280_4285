@@ -4,7 +4,9 @@ require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
 class CompteController
 {
     private UtilisateurRepository $repo;
-
+    // Hash valide sans importance (celui d'un compte de démonstration) : sert à
+    // faire le même travail de calcul quand l'e-mail n'existe pas.
+    private const FAUX_HASH = '$2y$10$jZc3fwHfBpmv4/4kgsnUi.f4Hukg7ve8Yo7HjF.Q2S/9JySTmG2Z6';
     public function __construct()
     {
         $this->repo = new UtilisateurRepository();
@@ -98,6 +100,68 @@ class CompteController
         Flight::render('auth/inscription', [
             'old'    => $old,
             'errors' => $errors,
+            'csrf'   => $_SESSION['csrf'],
+            'base'   => rtrim(Flight::request()->base, '/'),
+        ]);
+    }
+
+        // GET /connexion
+    public function formulaireConnexion(): void
+    {
+        // Message posé par l'inscription ; affiché une seule fois
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+
+        $this->afficherConnexion('', null, $flash);
+    }
+
+    // POST /connexion
+    public function connecter(): void
+    {
+        $data = Flight::request()->data;
+
+        if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($data->csrf ?? ''))) {
+            Flight::halt(403, 'Requête invalide');
+        }
+
+        $email = mb_strtolower(trim($data->email ?? ''));
+        $mdp   = (string) ($data->mot_de_passe ?? '');
+
+        $utilisateur = $this->repo->trouverParEmail($email);
+
+        // On vérifie TOUJOURS un hash, même si l'e-mail est inconnu :
+        // le temps de réponse ne révèle pas si le compte existe.
+        $hash = $utilisateur['mot_de_passe_hash'] ?? self::FAUX_HASH;
+        $ok   = password_verify($mdp, $hash);
+
+        if ($utilisateur === null || !$ok) {
+            // Même message dans tous les cas d'échec
+            $this->afficherConnexion($email, 'E-mail ou mot de passe incorrect.', null);
+            return;
+        }
+
+        // Nouvel identifiant de session : empêche la fixation de session
+        session_regenerate_id(true);
+
+        $_SESSION['utilisateur'] = [
+            'id'  => (int) $utilisateur['id'],
+            'nom' => $utilisateur['nom_utilisateur'],
+            'role' => $utilisateur['role'],
+        ];
+
+        $_SESSION['flash'] = 'Bienvenue ' . $utilisateur['nom_utilisateur'] . '.';
+        Flight::redirect('/clients');
+    }
+
+    private function afficherConnexion(string $email, ?string $erreur, ?string $flash): void
+    {
+        if (empty($_SESSION['csrf'])) {
+            $_SESSION['csrf'] = bin2hex(random_bytes(16));
+        }
+        Flight::render('auth/connexion', [
+            'email'  => $email,
+            'erreur' => $erreur,
+            'flash'  => $flash,
             'csrf'   => $_SESSION['csrf'],
             'base'   => rtrim(Flight::request()->base, '/'),
         ]);

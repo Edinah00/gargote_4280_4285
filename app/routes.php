@@ -17,3 +17,6 @@ Flight::route('POST /clients/@id:[0-9]+', [new ClientController(), 'mettreAJour'
 // Inscription, connexion, déconnexion (Mpiaro)
 Flight::route('GET /inscription',  [new CompteController(), 'formulaireInscription']);
 Flight::route('POST /inscription', [new CompteController(), 'inscrire']);
+
+Flight::route('GET /connexion',  [new CompteController(), 'formulaireConnexion']);
+Flight::route('POST /connexion', [new CompteController(), 'connecter']);
