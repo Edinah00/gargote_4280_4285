@@ -5,7 +5,7 @@
 <?php endif; ?>
 
 <p><a href="<?= $base ?>/clients/nouveau">Nouveau client</a></p>
-
+<?php include __DIR__ . '/../partiels/deconnexion.php'; ?>
 <table>
     <thead>
         <tr><th>Nom</th><th>E-mail</th><th>Téléphone</th></tr>

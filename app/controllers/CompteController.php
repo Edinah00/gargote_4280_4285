@@ -166,4 +166,40 @@ class CompteController
             'base'   => rtrim(Flight::request()->base, '/'),
         ]);
     }
+
+        // POST /deconnexion
+    public function deconnecter(): void
+    {
+        $data = Flight::request()->data;
+
+        if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($data->csrf ?? ''))) {
+            Flight::halt(403, 'Requête invalide');
+        }
+
+        // 1. Vider les données de session
+        $_SESSION = [];
+
+        // 2. Supprimer le cookie de session du navigateur
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', [
+                'expires'  => time() - 42000,
+                'path'     => $p['path'],
+                'domain'   => $p['domain'],
+                'secure'   => $p['secure'],
+                'httponly' => $p['httponly'],
+                'samesite' => $p['samesite'] ?: 'Lax',
+            ]);
+        }
+
+        // 3. Détruire la session côté serveur
+        session_destroy();
+
+        // 4. Nouvelle session vide, juste pour afficher le message
+        session_start();
+        session_regenerate_id(true);
+        $_SESSION['flash'] = 'Vous êtes déconnecté.';
+
+        Flight::redirect('/connexion');
+    }
 }

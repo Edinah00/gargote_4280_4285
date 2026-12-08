@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/ClientController.php';
 require_once __DIR__ . '/controllers/ClientLectureController.php';
 require_once __DIR__ . '/erreurs.php';
@@ -20,3 +19,5 @@ Flight::route('POST /inscription', [new CompteController(), 'inscrire']);
 
 Flight::route('GET /connexion',  [new CompteController(), 'formulaireConnexion']);
 Flight::route('POST /connexion', [new CompteController(), 'connecter']);
+
+Flight::route('POST /deconnexion', [new CompteController(), 'deconnecter']);
