@@ -13,7 +13,7 @@
     <tbody>
         <?php foreach ($clients as $c): ?>
             <tr>
-                <td><?= htmlspecialchars($c['nom']) ?></td>
+                <td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>"><?= htmlspecialchars($c['nom']) ?></a></td>
                 <td><?= htmlspecialchars($c['email'] ?? '') ?></td>
                 <td><?= htmlspecialchars($c['telephone'] ?? '') ?></td>
             </tr>

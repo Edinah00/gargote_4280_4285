@@ -8,3 +8,4 @@ Flight::route('GET /clients', [new ClientLectureController(), 'liste']);
 // avant la route /clients/@id de Mpiaro
 Flight::route('GET /clients/nouveau', [new ClientController(), 'nouveau']);
 Flight::route('POST /clients', [new ClientController(), 'creer']);
+Flight::route('GET /clients/@id:[0-9]+', [new ClientLectureController(), 'detail']);

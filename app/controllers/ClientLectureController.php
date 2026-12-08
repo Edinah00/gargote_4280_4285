@@ -38,4 +38,20 @@ class ClientLectureController
             'base'     => rtrim(Flight::request()->base, '/'),
         ]);
     }
+    // GET /clients/@id
+    public function detail(string $id): void
+    {
+        $client = $this->repo->trouver((int) $id);
+
+        if ($client === null) {
+            Flight::notFound();   // identifiant inexistant : 404
+            return;
+        }
+
+        Flight::render('clients/detail', [
+            'client'    => $client,
+            'commandes' => $this->repo->commandesDuClient((int) $id),
+            'base'      => rtrim(Flight::request()->base, '/'),
+        ]);
+    }
 }

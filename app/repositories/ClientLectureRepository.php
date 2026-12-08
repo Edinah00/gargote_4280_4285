@@ -45,4 +45,30 @@ class ClientLectureRepository
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+    /** Un client non supprimé logiquement, ou null s'il n'existe pas. */
+    public function trouver(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, nom, email, telephone, cree_le
+             FROM client
+             WHERE id = :id AND supprime_le IS NULL'
+        );
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /** Toutes les commandes d'un client, en UNE seule requête. */
+    public function commandesDuClient(int $id): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, commande_le, statut, total
+             FROM commande
+             WHERE client_id = :id
+             ORDER BY commande_le DESC'
+        );
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
