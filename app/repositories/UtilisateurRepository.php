@@ -1,0 +1,42 @@
+<?php
+
+class UtilisateurRepository
+{
+    private PDO $pdo;
+
+    public function __construct()
+    {
+        $this->pdo = Flight::db();
+    }
+
+    public function emailExiste(string $email): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM utilisateur WHERE email = :email');
+        $stmt->execute([':email' => $email]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /** Identifiant d'un rôle d'après son nom, ou null s'il n'existe pas. */
+    public function idRole(string $nom): ?int
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM role WHERE nom = :nom');
+        $stmt->execute([':nom' => $nom]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
+    public function creer(string $nomUtilisateur, string $email, string $hash, int $roleId): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO utilisateur (nom_utilisateur, email, mot_de_passe_hash, role_id)
+             VALUES (:nom, :email, :hash, :role)'
+        );
+        $stmt->execute([
+            ':nom'   => $nomUtilisateur,
+            ':email' => $email,
+            ':hash'  => $hash,
+            ':role'  => $roleId,
+        ]);
+        return (int) $this->pdo->lastInsertId();
+    }
+}

@@ -1,0 +1,105 @@
+<?php
+require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
+
+class CompteController
+{
+    private UtilisateurRepository $repo;
+
+    public function __construct()
+    {
+        $this->repo = new UtilisateurRepository();
+    }
+
+    // GET /inscription
+    public function formulaireInscription(): void
+    {
+        $this->afficherInscription(['nom_utilisateur' => '', 'email' => ''], []);
+    }
+
+    // POST /inscription
+    public function inscrire(): void
+    {
+        $data = Flight::request()->data;
+
+        if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($data->csrf ?? ''))) {
+            Flight::halt(403, 'Requête invalide');
+        }
+
+        $old = [
+            'nom_utilisateur' => trim($data->nom_utilisateur ?? ''),
+            'email'           => mb_strtolower(trim($data->email ?? '')),
+        ];
+        $mdp          = (string) ($data->mot_de_passe ?? '');
+        $confirmation = (string) ($data->confirmation ?? '');
+
+        $errors = $this->valider($old, $mdp, $confirmation);
+        if ($errors) {
+            $this->afficherInscription($old, $errors);
+            return;
+        }
+
+        // Tout nouvel inscrit reçoit le rôle le plus faible
+        $roleId = $this->repo->idRole('Utilisateur');
+        if ($roleId === null) {
+            Flight::halt(500, 'Configuration invalide');
+        }
+
+        try {
+            $this->repo->creer(
+                $old['nom_utilisateur'],
+                $old['email'],
+                password_hash($mdp, PASSWORD_BCRYPT),
+                $roleId
+            );
+        } catch (PDOException $e) {
+            // Deux inscriptions simultanées avec le même e-mail : la base refuse (UNIQUE)
+            $this->afficherInscription($old, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
+            return;
+        }
+
+        $_SESSION['flash'] = 'Compte créé. Vous pouvez vous connecter.';
+        Flight::redirect('/connexion');
+    }
+
+    private function valider(array $d, string $mdp, string $confirmation): array
+    {
+        $errors = [];
+
+        if (mb_strlen($d['nom_utilisateur']) < 2 || mb_strlen($d['nom_utilisateur']) > 50) {
+            $errors['nom_utilisateur'] = 'Le nom doit faire entre 2 et 50 caractères.';
+        }
+
+        if ($d['email'] === '' || mb_strlen($d['email']) > 150
+            || !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Adresse e-mail invalide.';
+        } elseif ($this->repo->emailExiste($d['email'])) {
+            $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        }
+
+        // strlen compte les octets : bcrypt ignore tout ce qui dépasse 72 octets
+        if (mb_strlen($mdp) < 8) {
+            $errors['mot_de_passe'] = '8 caractères minimum.';
+        } elseif (strlen($mdp) > 72) {
+            $errors['mot_de_passe'] = 'Mot de passe trop long (72 octets maximum).';
+        }
+
+        if (!hash_equals($mdp, $confirmation)) {
+            $errors['confirmation'] = 'Les deux mots de passe sont différents.';
+        }
+
+        return $errors;
+    }
+
+    private function afficherInscription(array $old, array $errors): void
+    {
+        if (empty($_SESSION['csrf'])) {
+            $_SESSION['csrf'] = bin2hex(random_bytes(16));
+        }
+        Flight::render('auth/inscription', [
+            'old'    => $old,
+            'errors' => $errors,
+            'csrf'   => $_SESSION['csrf'],
+            'base'   => rtrim(Flight::request()->base, '/'),
+        ]);
+    }
+}
