@@ -3,6 +3,9 @@
 <?php if ($flash): ?>
     <p role="status"><?= htmlspecialchars($flash) ?></p>
 <?php endif; ?>
+<?php if ($erreur): ?>
+    <p role="alert"><?= htmlspecialchars($erreur) ?></p>
+<?php endif; ?>
 
 <p><a href="<?= $base ?>/clients/nouveau">Nouveau client</a></p>
 <?php include __DIR__ . '/../partiels/deconnexion.php'; ?>

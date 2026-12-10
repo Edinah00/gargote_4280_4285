@@ -27,7 +27,13 @@ class ClientController
             return;
         }
 
-        $this->repo->creer($old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
+        try {
+            $this->repo->creer($old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
+        } catch (Throwable $e) {
+            $_SESSION['erreur'] = 'Impossible de créer le client.';
+            Flight::redirect('/clients');
+            return;
+        }
 
         // redirection : évite le double envoi
         $_SESSION['flash'] = 'Client créé.';
@@ -60,7 +66,13 @@ class ClientController
             return;
         }
 
-        $this->repo->modifier($id, $old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
+        try {
+            $this->repo->modifier($id, $old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
+        } catch (Throwable $e) {
+            $_SESSION['erreur'] = 'Impossible de modifier le client.';
+            Flight::redirect('/clients');
+            return;
+        }
 
         $_SESSION['flash'] = 'Client modifié.';
         Flight::redirect('/clients');
@@ -170,7 +182,13 @@ class ClientController
         $this->trouverOu404($id);
         $this->verifierCsrf();
 
-        $this->repo->supprimer($id);
+        try {
+            $this->repo->supprimer($id);
+        } catch (Throwable $e) {
+            $_SESSION['erreur'] = 'Impossible de supprimer le client.';
+            Flight::redirect('/clients');
+            return;
+        }
 
         $_SESSION['flash'] = 'Client supprimé.';
         Flight::redirect('/clients');

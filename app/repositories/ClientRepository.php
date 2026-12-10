@@ -1,10 +1,18 @@
 <?php
 class ClientRepository
 {
-    public function telephoneExiste(string $tel): bool
+    public function telephoneExiste(string $tel, ?int $exclureId = null): bool
     {
-        $st = Flight::db()->prepare('SELECT 1 FROM client WHERE telephone = :tel AND supprime_le IS NULL');
-        $st->execute([':tel' => $tel]);
+        $sql = 'SELECT 1 FROM client WHERE telephone = :tel AND supprime_le IS NULL';
+        if ($exclureId !== null) {
+            $sql .= ' AND id != :id';
+        }
+        $st = Flight::db()->prepare($sql);
+        $params = [':tel' => $tel];
+        if ($exclureId !== null) {
+            $params[':id'] = $exclureId;
+        }
+        $st->execute($params);
         return (bool) $st->fetch();
     }
 
