@@ -1,4 +1,6 @@
 <?php
+$titrePage = 'Fiche client';
+include __DIR__ . '/../partiels/entete.php';
 $libelles = [
     'en_cours' => 'En cours',
     'servie'   => 'Servie',
@@ -6,7 +8,7 @@ $libelles = [
     'annulee'  => 'Annulée',
 ];
 ?>
-<p><a href="<?= $base ?>/clients">&larr; Retour à la liste</a></p>
+<p><a class="button button-secondary" href="<?= $base ?>/clients">&larr; Retour à la liste</a></p>
 
 <h1><?= htmlspecialchars($client['nom']) ?></h1>
 
@@ -42,3 +44,4 @@ $libelles = [
         </tbody>
     </table>
 <?php endif; ?>
+<?php include __DIR__ . '/../partiels/pied.php'; ?>

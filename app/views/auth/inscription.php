@@ -1,3 +1,4 @@
+<?php $titrePage = 'Inscription'; include __DIR__ . '/../partiels/entete.php'; ?>
 <h1>Inscription</h1>
 
 <form method="post" action="<?= $base ?>/inscription" novalidate>
@@ -45,3 +46,4 @@
 </form>
 
 <p>Déjà inscrit ? <a href="<?= $base ?>/connexion">Se connecter</a></p>
+<?php include __DIR__ . '/../partiels/pied.php'; ?>

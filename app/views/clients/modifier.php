@@ -1,4 +1,4 @@
-<?php $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); ?>
+<?php $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); $titrePage = 'Modifier le client'; include __DIR__ . '/../partiels/entete.php'; ?>
 <h1>Modifier le client</h1>
 
 <form method="post" action="<?= $e($base) ?>/clients/<?= (int) $id ?>" novalidate>
@@ -25,3 +25,4 @@
     <button type="submit">Enregistrer</button>
     <a href="<?= $e($base) ?>/clients">Annuler</a>
 </form>
+<?php include __DIR__ . '/../partiels/pied.php'; ?>

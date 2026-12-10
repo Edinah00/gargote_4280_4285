@@ -1,3 +1,4 @@
+<?php $titrePage = 'Connexion'; include __DIR__ . '/../partiels/entete.php'; ?>
 <h1>Connexion</h1>
 
 <?php if ($flash): ?>
@@ -28,3 +29,4 @@
 </form>
 
 <p>Pas encore de compte ? <a href="<?= $base ?>/inscription">S'inscrire</a></p>
+<?php include __DIR__ . '/../partiels/pied.php'; ?>

@@ -1,13 +1,5 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Mes tâches</title>
-  <link rel="stylesheet" href="/flight-mvc-validation-skeleton/public/css/bootstrap.min.css">
-</head>
-<body class="bg-light">
-<div class="container mt-4">
-  <p>Hello World!!!!</p>
-</div>
-</body>
-</html>
+<?php $titrePage = 'Accueil'; include __DIR__ . '/partiels/entete.php'; ?>
+<h1>Gestion de gargote</h1>
+<p><a class="button" href="<?= htmlspecialchars($base ?? '') ?>/connexion">Se connecter</a></p>
+<p><a class="button button-secondary" href="<?= htmlspecialchars($base ?? '') ?>/inscription">S'inscrire</a></p>
+<?php include __DIR__ . '/partiels/pied.php'; ?>
