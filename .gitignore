@@ -1,0 +1,16 @@
+/vendor/
+
+# Fichiers d'éditeurs et d'IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Base SQLite générée par database/init.php
+/database/gargote.db
+/var/log/*.log
+/var/outbox/*
+!/var/outbox/.gitkeep
+
+AGENTS.md

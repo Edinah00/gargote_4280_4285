@@ -1,6 +1,49 @@
 <?php
 class Validator {
 
+  public static function validerProduit(array $input, CategorieRepository $categories): array {
+    $values = [
+      'nom' => trim((string)($input['nom'] ?? '')),
+      'prix' => trim((string)($input['prix'] ?? '')),
+      'stock' => trim((string)($input['stock'] ?? '')),
+      'categorie_id' => trim((string)($input['categorie_id'] ?? '')),
+      'disponible' => (string)($input['disponible'] ?? ''),
+    ];
+    $errors = [];
+
+    if ($values['nom'] === '' || mb_strlen($values['nom']) > 100) {
+      $errors['nom'] = 'Le nom est obligatoire et doit contenir au maximum 100 caractères.';
+    }
+
+    $prix = filter_var($values['prix'], FILTER_VALIDATE_INT);
+    if ($prix === false || $prix < 0) {
+      $errors['prix'] = 'Le prix doit être un nombre entier positif ou nul.';
+    }
+
+    $stock = filter_var($values['stock'], FILTER_VALIDATE_INT);
+    if ($stock === false || $stock < 0) {
+      $errors['stock'] = 'Le stock doit être un nombre entier positif ou nul.';
+    }
+
+    $categorieId = filter_var($values['categorie_id'], FILTER_VALIDATE_INT);
+    if ($categorieId === false || $categorieId < 1 || !$categories->existe((int)$categorieId)) {
+      $errors['categorie_id'] = 'Choisissez une catégorie valide.';
+    }
+
+    if (!in_array($values['disponible'], ['0', '1'], true)) {
+      $errors['disponible'] = 'Choisissez une disponibilité valide.';
+    }
+
+    if (!$errors) {
+      $values['prix'] = (int)$prix;
+      $values['stock'] = (int)$stock;
+      $values['categorie_id'] = (int)$categorieId;
+      $values['disponible'] = (int)$values['disponible'];
+    }
+
+    return ['values' => $values, 'errors' => $errors];
+  }
+
   public static function normalizeTelephone($tel) {
     return preg_replace('/\s+/', '', trim((string)$tel));
   }
