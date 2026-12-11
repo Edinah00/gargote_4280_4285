@@ -18,8 +18,13 @@ class ClientRepository
 
     public function creer(string $nom, ?string $email, ?string $tel): int
     {
-        $st = Flight::db()->prepare('INSERT INTO client (nom, email, telephone) VALUES (:nom, :email, :tel)');
-        $st->execute([':nom' => $nom, ':email' => $email, ':tel' => $tel]);
+        $st = Flight::db()->prepare('INSERT INTO client (nom, email, telephone, cree_le) VALUES (:nom, :email, :tel, :cree_le)');
+        $st->execute([
+            ':nom' => $nom,
+            ':email' => $email,
+            ':tel' => $tel,
+            ':cree_le' => date('Y-m-d H:i:s'),
+        ]);
         return (int) Flight::db()->lastInsertId();
     }
     public function modifier(int $id, string $nom, ?string $email, ?string $tel): void

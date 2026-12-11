@@ -15,23 +15,26 @@ class ClientLectureController
     // GET /clients?page=2
     public function liste(): void
     {
-        $total      = $this->repo->compter();
+        $recherche = liste_texte('q');
+        $tri = liste_choix('tri', ['nom', 'date'], 'nom');
+        $ordre = liste_choix('ordre', ['asc', 'desc'], 'asc');
+        $criteres = ['q' => $recherche, 'tri' => $tri, 'ordre' => $ordre];
+        $total      = $this->repo->compter($criteres);
         $nbPages    = max(1, (int) ceil($total / self::PAR_PAGE));
 
         // Le numéro vient de l'adresse : on le contrôle toujours
-        $demandee = filter_var(
-            Flight::request()->query->page ?? 1,
-            FILTER_VALIDATE_INT,
-            ['options' => ['default' => 1, 'min_range' => 1]]
-        );
+        $demandee = filter_var(liste_get('page'), FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1]]);
         $page = min($demandee, $nbPages);   // jamais au-delà de la dernière page
 
         Flight::render('clients/liste', [
-            'clients'  => $this->repo->page($page, self::PAR_PAGE),
+            'clients'  => $this->repo->page($page, self::PAR_PAGE, $criteres),
             'page'     => $page,
             'nbPages'  => $nbPages,
             'total'    => $total,
             'base'     => rtrim(Flight::request()->base, '/'),
+            'recherche' => $recherche,
+            'criteres' => $criteres,
+            'filtresActifs' => $recherche !== '',
         ]);
     }
     // GET /clients/@id

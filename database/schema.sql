@@ -63,5 +63,7 @@ CREATE INDEX idx_client_nom       ON client(nom);
 CREATE INDEX idx_produit_categorie ON produit(categorie_id);
 CREATE INDEX idx_commande_client  ON commande(client_id);
 CREATE INDEX idx_commande_statut  ON commande(statut);
+CREATE INDEX idx_commande_commande_le ON commande(commande_le);
+CREATE INDEX idx_commande_utilisateur_id ON commande(utilisateur_id);
 CREATE INDEX idx_ligne_commande   ON ligne_commande(commande_id);
 

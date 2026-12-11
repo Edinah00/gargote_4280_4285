@@ -16,22 +16,33 @@ class CommandeController
         $utilisateur = Autorisation::utilisateur();
         $role = $this->role();
         $utilisateurId = $role === 'utilisateur' ? (int) $utilisateur['id'] : null;
-        $total = $this->repo->compter($utilisateurId);
+        $recherche = liste_texte('q');
+        $statut = liste_choix('statut', ['en_cours', 'servie', 'payee', 'annulee']);
+        $dateDebut = liste_date('date_debut');
+        $dateFin = liste_date('date_fin');
+        if ($dateDebut !== '' && $dateFin !== '' && $dateDebut > $dateFin) {
+            $dateDebut = '';
+            $dateFin = '';
+        }
+        $tri = liste_choix('tri', ['numero', 'date', 'client', 'statut', 'total'], 'date');
+        $ordre = liste_choix('ordre', ['asc', 'desc'], 'desc');
+        $filtres = ['q' => $recherche, 'statut' => $statut, 'date_debut' => $dateDebut, 'date_fin' => $dateFin];
+        $criteres = $filtres + ['tri' => $tri, 'ordre' => $ordre];
+        $total = $this->repo->compter($utilisateurId, $filtres);
         $nbPages = max(1, (int) ceil($total / self::PAR_PAGE));
-        $pageDemandee = filter_var(
-            Flight::request()->query->page ?? 1,
-            FILTER_VALIDATE_INT,
-            ['options' => ['default' => 1, 'min_range' => 1]]
-        );
+        $pageDemandee = filter_var(liste_get('page'), FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1]]);
         $page = min((int) $pageDemandee, $nbPages);
 
         Flight::render('commandes/liste', [
-            'commandes' => $this->repo->liste($page, self::PAR_PAGE, $utilisateurId),
+            'commandes' => $this->repo->liste($page, self::PAR_PAGE, $utilisateurId, $criteres),
             'total' => $total,
             'page' => $page,
             'nbPages' => $nbPages,
             'base' => $this->base(),
             'peutCreer' => in_array($role, ['utilisateur', 'gestionnaire'], true),
+            'criteres' => $criteres,
+            'recherche' => $recherche,
+            'filtresActifs' => $recherche !== '' || $statut !== '' || $dateDebut !== '' || $dateFin !== '',
         ]);
     }
 

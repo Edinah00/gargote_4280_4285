@@ -28,14 +28,15 @@ class UtilisateurRepository
     public function creer(string $nomUtilisateur, string $email, string $hash, int $roleId): int
     {
         $stmt = $this->pdo->prepare(
-            'INSERT INTO utilisateur (nom_utilisateur, email, mot_de_passe_hash, role_id)
-             VALUES (:nom, :email, :hash, :role)'
+            'INSERT INTO utilisateur (nom_utilisateur, email, mot_de_passe_hash, role_id, cree_le)
+             VALUES (:nom, :email, :hash, :role, :cree_le)'
         );
         $stmt->execute([
             ':nom'   => $nomUtilisateur,
             ':email' => $email,
             ':hash'  => $hash,
             ':role'  => $roleId,
+            ':cree_le' => date('Y-m-d H:i:s'),
         ]);
         return (int) $this->pdo->lastInsertId();
     }

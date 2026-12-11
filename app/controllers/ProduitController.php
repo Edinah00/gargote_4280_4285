@@ -17,26 +17,34 @@ class ProduitController
 
     public function liste(): void
     {
-        $total = $this->produits->compter();
+        $recherche = liste_texte('q');
+        $categorieId = liste_entier('categorie_id');
+        if ($categorieId !== null && !$this->categories->existe($categorieId)) {
+            $categorieId = null;
+        }
+        $disponible = liste_choix('disponible', ['0', '1']);
+        $tri = liste_choix('tri', ['nom', 'prix', 'stock', 'categorie'], 'nom');
+        $ordre = liste_choix('ordre', ['asc', 'desc'], 'asc');
+        $criteres = ['q' => $recherche, 'categorie_id' => $categorieId, 'disponible' => $disponible];
+        $triCriteres = $criteres + ['tri' => $tri, 'ordre' => $ordre];
+        $total = $this->produits->compter($criteres);
         $nbPages = max(1, (int) ceil($total / self::PAR_PAGE));
-        $pageDemandee = filter_var(
-            Flight::request()->query->page ?? 1,
-            FILTER_VALIDATE_INT,
-            ['options' => ['default' => 1, 'min_range' => 1]]
-        );
+        $pageDemandee = filter_var(liste_get('page'), FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1]]);
         $page = min((int) $pageDemandee, $nbPages);
 
         Flight::render('produits/liste', [
-            'produits' => $this->produits->liste($page, self::PAR_PAGE),
+            'produits' => $this->produits->liste($page, self::PAR_PAGE, $triCriteres),
             'categories' => $this->produits->categories(),
             'total' => $total,
             'page' => $page,
             'nbPages' => $nbPages,
-            'recherche' => '',
-            'categorieId' => '',
-            'disponibilite' => '',
-            'tri' => 'nom',
-            'ordre' => 'asc',
+            'recherche' => $recherche,
+            'categorieId' => $categorieId,
+            'disponibilite' => $disponible,
+            'tri' => $tri,
+            'ordre' => $ordre,
+            'criteres' => $triCriteres,
+            'filtresActifs' => $recherche !== '' || $categorieId !== null || $disponible !== '',
             'base' => $this->base(),
             'peutModifier' => $this->estGestionnaire(),
         ]);

@@ -1,5 +1,7 @@
 <?php
 require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../app/helpers.php';
+date_default_timezone_set('Indian/Antananarivo');
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
