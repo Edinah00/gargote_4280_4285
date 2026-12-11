@@ -12,7 +12,73 @@ CREATE TABLE utilisateur (
     email             TEXT NOT NULL UNIQUE,
     mot_de_passe_hash TEXT NOT NULL, -- bcrypt
     role_id           INTEGER NOT NULL REFERENCES role(id) ON DELETE RESTRICT,
-    cree_le           TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    cree_le           TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    email_verifie_le  TEXT,
+    email_en_attente  TEXT
+);
+
+CREATE TABLE jeton_reinitialisation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL REFERENCES utilisateur(id) ON DELETE CASCADE,
+    jeton_hash TEXT NOT NULL UNIQUE,
+    expire_le TEXT NOT NULL,
+    utilise_le TEXT,
+    demande_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE jeton_verification_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL REFERENCES utilisateur(id) ON DELETE CASCADE,
+    email TEXT NOT NULL,
+    jeton_hash TEXT NOT NULL UNIQUE,
+    expire_le TEXT NOT NULL,
+    utilise_le TEXT,
+    demande_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER REFERENCES utilisateur(id) ON DELETE SET NULL,
+    action TEXT NOT NULL,
+    cible_type TEXT,
+    cible_id INTEGER,
+    details TEXT,
+    cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE commande_historique (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_id INTEGER NOT NULL REFERENCES commande(id) ON DELETE CASCADE,
+    ancien_statut TEXT NOT NULL,
+    nouveau_statut TEXT NOT NULL,
+    utilisateur_id INTEGER REFERENCES utilisateur(id) ON DELETE SET NULL,
+    cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE preference_utilisateur (
+    utilisateur_id INTEGER PRIMARY KEY REFERENCES utilisateur(id) ON DELETE CASCADE,
+    langue TEXT NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'mg')),
+    notifications INTEGER NOT NULL DEFAULT 1 CHECK (notifications IN (0, 1)),
+    modifie_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE parametre_application (
+    cle TEXT PRIMARY KEY,
+    valeur TEXT NOT NULL
+);
+INSERT INTO parametre_application (cle, valeur) VALUES ('seuil_stock_bas', '5');
+
+CREATE TABLE requete_idempotente (
+    jeton_hash TEXT PRIMARY KEY,
+    utilisateur_id INTEGER REFERENCES utilisateur(id) ON DELETE SET NULL,
+    operation TEXT NOT NULL,
+    cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE limite_reinitialisation (
+    empreinte_email TEXT PRIMARY KEY,
+    nombre INTEGER NOT NULL CHECK (nombre > 0),
+    fenetre_debut TEXT NOT NULL
 );
 
 CREATE TABLE categorie (
@@ -66,4 +132,9 @@ CREATE INDEX idx_commande_statut  ON commande(statut);
 CREATE INDEX idx_commande_commande_le ON commande(commande_le);
 CREATE INDEX idx_commande_utilisateur_id ON commande(utilisateur_id);
 CREATE INDEX idx_ligne_commande   ON ligne_commande(commande_id);
+CREATE INDEX idx_audit_date ON audit_log(cree_le DESC);
+CREATE INDEX idx_audit_action ON audit_log(action);
+CREATE INDEX idx_historique_commande ON commande_historique(commande_id, cree_le);
+CREATE INDEX idx_jeton_reset_utilisateur ON jeton_reinitialisation(utilisateur_id, demande_le);
+CREATE INDEX idx_jeton_verification_utilisateur ON jeton_verification_email(utilisateur_id, demande_le);
 

@@ -17,14 +17,17 @@ INSERT INTO role (id, nom) VALUES
   (3, 'Administrateur');
 
 -- Utilisateurs
-INSERT INTO utilisateur (id, nom_utilisateur, email, mot_de_passe_hash, role_id) VALUES
-  (1, 'Admin',    'admin@gargote.mg', '$2y$10$UEbABAHjPeOV10KGOpreh.QU3BjOPgrJTzu9MWGxH2m4T9tmt71bO', 3),
-  (2, 'Gestion',  'gest@gargote.mg',  '$2y$10$OvNRdH77t4J1Hjg1VNtthubaCZJKhan3.eIhQbm9AYeRswbHfAARW', 2),
-  (3, 'Rivo',     'rivo@gargote.mg',  '$2y$10$jZc3fwHfBpmv4/4kgsnUi.f4Hukg7ve8Yo7HjF.Q2S/9JySTmG2Z6', 1),
-  (4, 'Soa',      'soa@gargote.mg',   '$2y$10$jZc3fwHfBpmv4/4kgsnUi.f4Hukg7ve8Yo7HjF.Q2S/9JySTmG2Z6', 1);
+INSERT INTO utilisateur (id, nom_utilisateur, email, mot_de_passe_hash, role_id, email_verifie_le) VALUES
+  (1, 'Admin',    'admin@gargote.mg', '$2y$10$UEbABAHjPeOV10KGOpreh.QU3BjOPgrJTzu9MWGxH2m4T9tmt71bO', 3, CURRENT_TIMESTAMP),
+  (2, 'Gestion',  'gest@gargote.mg',  '$2y$10$OvNRdH77t4J1Hjg1VNtthubaCZJKhan3.eIhQbm9AYeRswbHfAARW', 2, CURRENT_TIMESTAMP),
+  (3, 'Rivo',     'rivo@gargote.mg',  '$2y$10$jZc3fwHfBpmv4/4kgsnUi.f4Hukg7ve8Yo7HjF.Q2S/9JySTmG2Z6', 1, CURRENT_TIMESTAMP),
+  (4, 'Soa',      'soa@gargote.mg',   '$2y$10$jZc3fwHfBpmv4/4kgsnUi.f4Hukg7ve8Yo7HjF.Q2S/9JySTmG2Z6', 1, CURRENT_TIMESTAMP);
 -- Admin123!
 -- Gest123!
 -- User123!
+
+INSERT INTO preference_utilisateur (utilisateur_id, langue, notifications)
+SELECT id, 'fr', 1 FROM utilisateur;
 -- User123!
 
 -- Catégories
