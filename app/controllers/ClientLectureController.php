@@ -31,6 +31,8 @@ class ClientLectureController
             'page'     => $page,
             'nbPages'  => $nbPages,
             'total'    => $total,
+            'peutEcrire' => in_array(mb_strtolower(trim((string) (Autorisation::utilisateur()['role'] ?? ''))), ['utilisateur', 'gestionnaire'], true),
+            'peutSupprimer' => mb_strtolower(trim((string) (Autorisation::utilisateur()['role'] ?? ''))) === 'gestionnaire',
             'base'     => rtrim(Flight::request()->base, '/'),
         ]);
     }

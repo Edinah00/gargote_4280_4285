@@ -17,14 +17,8 @@
             <?php $roleConnecte = mb_strtolower(trim((string) ($_SESSION['utilisateur']['role'] ?? ''))); ?>
             <a href="<?= htmlspecialchars($base ?? '') ?>/produits">Voir les plats</a>
             <?php if (in_array($roleConnecte, ['gestionnaire', 'administrateur'], true)): ?>
-                <a href="<?= htmlspecialchars($base ?? '') ?>/tableau-de-bord">Tableau de bord</a>
                 <a href="<?= htmlspecialchars($base ?? '') ?>/produits">Gérer les plats</a>
-                <a href="<?= htmlspecialchars($base ?? '') ?>/categories">Gérer les catégories</a>
             <?php endif; ?>
-            <?php if ($roleConnecte === 'administrateur'): ?>
-                <a href="<?= htmlspecialchars($base ?? '') ?>/utilisateurs">Comptes</a>
-            <?php endif; ?>
-            <a href="<?= htmlspecialchars($base ?? '') ?>/profil">Mon profil</a>
             <span class="nav-user"><?= htmlspecialchars($_SESSION['utilisateur']['nom']) ?></span>
             <?php include __DIR__ . '/deconnexion.php'; ?>
         <?php else: ?>
@@ -32,7 +26,6 @@
             <a class="button button-small" href="<?= htmlspecialchars($base ?? '') ?>/inscription">S'inscrire</a>
         <?php endif; ?>
     </nav>
-</header>
-<main class="page-container">
+</header><main class="page-container">
     <section class="page-card">
         <?php include __DIR__ . '/messages.php'; ?>

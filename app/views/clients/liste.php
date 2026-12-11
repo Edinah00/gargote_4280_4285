@@ -1,7 +1,7 @@
 <?php $titrePage = 'Clients'; include __DIR__ . '/../partiels/entete.php'; ?>
 <h1>Clients</h1>
 
-<p><a class="button" href="<?= $base ?>/clients/nouveau">Nouveau client</a></p>
+<?php if (!empty($peutEcrire)): ?><p><a class="button" href="<?= $base ?>/clients/nouveau">Nouveau client</a></p><?php endif; ?>
 <table>
     <thead>
         <tr><th>Nom</th><th>E-mail</th><th>Téléphone</th></tr>
@@ -9,7 +9,7 @@
     <tbody>
         <?php if (empty($clients)): ?>
             <tr>
-                <td colspan="5">Aucun client pour le moment.</td>
+                <td colspan="<?= !empty($peutEcrire) ? (!empty($peutSupprimer) ? 5 : 4) : 3 ?>">Aucun client pour le moment.</td>
             </tr>
         <?php else: ?>
             <?php foreach ($clients as $c): ?>
@@ -17,8 +17,8 @@
                     <td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>"><?= htmlspecialchars($c['nom']) ?></a></td>
                     <td><?= htmlspecialchars($c['email'] ?? '') ?></td>
                     <td><?= htmlspecialchars($c['telephone'] ?? '') ?></td>
-                    <td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>/modifier">Modifier</a></td>
-                    <td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>/supprimer">Supprimer</a></td>
+                    <?php if (!empty($peutEcrire)): ?><td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>/modifier">Modifier</a></td><?php endif; ?>
+                    <?php if (!empty($peutSupprimer)): ?><td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>/supprimer">Supprimer</a></td><?php endif; ?>
                 </tr>
             <?php endforeach; ?>
         <?php endif; ?>
