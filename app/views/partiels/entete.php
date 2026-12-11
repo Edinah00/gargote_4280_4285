@@ -12,6 +12,15 @@
     <nav class="site-nav" aria-label="Navigation principale">
         <?php if (!empty($_SESSION['utilisateur'])): ?>
             <a href="<?= htmlspecialchars($base ?? '') ?>/clients">Clients</a>
+            <?php $roleConnecte = mb_strtolower(trim((string) ($_SESSION['utilisateur']['role'] ?? ''))); ?>
+            <a href="<?= htmlspecialchars($base ?? '') ?>/produits">Voir les plats</a>
+            <?php if (in_array($roleConnecte, ['gestionnaire', 'administrateur'], true)): ?>
+                <a href="<?= htmlspecialchars($base ?? '') ?>/produits">Gérer les plats</a>
+                <a href="<?= htmlspecialchars($base ?? '') ?>/categories">Gérer les catégories</a>
+            <?php endif; ?>
+            <?php if ($roleConnecte === 'administrateur'): ?>
+                <a href="<?= htmlspecialchars($base ?? '') ?>/utilisateurs">Comptes</a>
+            <?php endif; ?>
             <span class="nav-user"><?= htmlspecialchars($_SESSION['utilisateur']['nom']) ?></span>
             <?php include __DIR__ . '/deconnexion.php'; ?>
         <?php else: ?>
