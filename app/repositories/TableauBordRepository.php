@@ -8,10 +8,11 @@ class TableauBordRepository
         $this->pdo = Flight::db();
     }
 
-    public function indicateursGestionnaire(): array
+    public function indicateursGestionnaire(string $periode = '7j'): array
     {
         $resume = $this->pdo->query(
             "SELECT COUNT(*) AS commandes_total,
+                    SUM(CASE WHEN date(commande_le) = date('now','localtime') THEN 1 ELSE 0 END) AS commandes_jour,
                     SUM(CASE WHEN statut = 'en_cours' THEN 1 ELSE 0 END) AS commandes_en_cours,
                     SUM(CASE WHEN statut = 'servie' THEN 1 ELSE 0 END) AS commandes_servies,
                     COALESCE(SUM(CASE WHEN statut = 'payee' AND date(commande_le) = date('now','localtime') THEN total ELSE 0 END), 0) AS ventes_jour,
@@ -33,11 +34,11 @@ class TableauBordRepository
              WHERE c.statut = 'payee' AND strftime('%Y-%m', c.commande_le) = strftime('%Y-%m','now','localtime')
              GROUP BY p.id, p.nom ORDER BY quantite DESC, p.nom LIMIT 5"
         )->fetchAll();
-        $resume['ventes_7_jours'] = $this->ventes7Jours();
+        $resume['ventes_periode'] = $this->ventesPeriode($periode);
         return $resume;
     }
 
-    public function indicateursAdministrateur(): array
+    public function indicateursAdministrateur(string $periode = '7j'): array
     {
         $resume = [
             'utilisateurs_total' => (int) $this->pdo->query('SELECT COUNT(*) FROM utilisateur')->fetchColumn(),
@@ -53,28 +54,60 @@ class TableauBordRepository
                 'SELECT u.nom_utilisateur, u.email, u.cree_le, r.nom AS role FROM utilisateur u JOIN role r ON r.id = u.role_id ORDER BY u.cree_le DESC, u.id DESC LIMIT 6'
             )->fetchAll(),
         ];
-        $resume['ventes_7_jours'] = $this->ventes7Jours();
+        $resume['commandes_jour'] = (int) $this->pdo->query(
+            "SELECT COUNT(*) FROM commande WHERE date(commande_le) = date('now','localtime')"
+        )->fetchColumn();
+        $resume['ventes_periode'] = $this->ventesPeriode($periode);
         return $resume;
     }
 
-    private function ventes7Jours(): array
+    private function ventesPeriode(string $periode): array
     {
+        if ($periode === '12m') {
+            $stmt = $this->pdo->query(
+                "SELECT strftime('%Y-%m-01', commande_le) AS cle,
+                        COALESCE(SUM(CASE WHEN statut = 'payee' THEN total ELSE 0 END), 0) AS ventes
+                 FROM commande
+                 WHERE date(commande_le) >= date('now','localtime','start of month','-11 months')
+                 GROUP BY strftime('%Y-%m', commande_le)"
+            );
+            $parMois = [];
+            foreach ($stmt->fetchAll() as $ligne) {
+                $parMois[$ligne['cle']] = (int) $ligne['ventes'];
+            }
+
+            $points = [];
+            $moisActuel = new DateTimeImmutable('first day of this month', new DateTimeZone(date_default_timezone_get()));
+            for ($i = 11; $i >= 0; $i--) {
+                $mois = $moisActuel->modify('-' . $i . ' months');
+                $cle = $mois->format('Y-m-01');
+                $points[] = ['date' => $cle, 'label' => $mois->format('m/y'), 'ventes' => $parMois[$cle] ?? 0];
+            }
+            return $points;
+        }
+
+        $nombreJours = $periode === '30j' ? 30 : 7;
+        $decalage = $nombreJours - 1;
         $stmt = $this->pdo->query(
-            "SELECT date(commande_le) AS jour, COALESCE(SUM(CASE WHEN statut = 'payee' THEN total ELSE 0 END), 0) AS ventes
-             FROM commande WHERE date(commande_le) >= date('now','-6 days','localtime')
+            "SELECT date(commande_le) AS cle,
+                    COALESCE(SUM(CASE WHEN statut = 'payee' THEN total ELSE 0 END), 0) AS ventes
+             FROM commande
+             WHERE date(commande_le) >= date('now','localtime','-{$decalage} days')
              GROUP BY date(commande_le)"
         );
         $parJour = [];
         foreach ($stmt->fetchAll() as $ligne) {
-            $parJour[$ligne['jour']] = (int) $ligne['ventes'];
+            $parJour[$ligne['cle']] = (int) $ligne['ventes'];
         }
 
-        $jours = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $jour = new DateTimeImmutable("-$i days", new DateTimeZone(date_default_timezone_get()));
+        $points = [];
+        $aujourdhui = new DateTimeImmutable('today', new DateTimeZone(date_default_timezone_get()));
+        $formatEtiquette = $nombreJours === 30 ? 'd' : 'd/m';
+        for ($i = $nombreJours - 1; $i >= 0; $i--) {
+            $jour = $aujourdhui->modify('-' . $i . ' days');
             $cle = $jour->format('Y-m-d');
-            $jours[] = ['date' => $cle, 'label' => $jour->format('d/m'), 'ventes' => $parJour[$cle] ?? 0];
+            $points[] = ['date' => $cle, 'label' => $jour->format($formatEtiquette), 'ventes' => $parJour[$cle] ?? 0];
         }
-        return $jours;
+        return $points;
     }
 }

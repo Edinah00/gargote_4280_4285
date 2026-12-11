@@ -3,14 +3,17 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $titrePage = 'Tableau de bord — Gestionnaire';
 $i = $indicateurs;
 include __DIR__ . '/../partiels/entete.php';
-$maxVentes = max(1, ...array_column($i['ventes_7_jours'], 'ventes'));
+$pointsVentes = $i['ventes_periode'];
+$maxVentes = max(1, ...array_column($pointsVentes, 'ventes'));
+$libellePeriode = ['7j' => 'les 7 derniers jours', '30j' => 'les 30 derniers jours', '12m' => 'les 12 derniers mois'][$periode] ?? 'les 7 derniers jours';
 ?>
 <div class="dashboard-heading">
     <div><p class="eyebrow">Pilotage de la gargote</p><h1>Tableau de bord</h1><p class="muted-copy">Activité commerciale et suivi opérationnel.</p></div>
     <a class="button" href="<?= $e($base) ?>/commandes/nouveau">Nouvelle commande</a>
 </div>
 
-<section class="dashboard-kpis" aria-label="Indicateurs du gestionnaire">
+<section class="dashboard-kpis manager-kpis" aria-label="Indicateurs du gestionnaire">
+    <article class="dashboard-kpi kpi-blue"><span>Commandes aujourd’hui</span><strong><?= (int) $i['commandes_jour'] ?></strong><small>Tous statuts confondus</small></article>
     <article class="dashboard-kpi kpi-warm"><span>Ventes du jour</span><strong><?= number_format((int) $i['ventes_jour'], 0, ',', ' ') ?> Ar</strong><small>Commandes payées aujourd’hui</small></article>
     <article class="dashboard-kpi kpi-green"><span>Ventes du mois</span><strong><?= number_format((int) $i['ventes_mois'], 0, ',', ' ') ?> Ar</strong><small>Depuis le début du mois</small></article>
     <article class="dashboard-kpi kpi-blue"><span>Commandes en cours</span><strong><?= (int) $i['commandes_en_cours'] ?></strong><small><?= (int) $i['commandes_servies'] ?> servie<?= (int) $i['commandes_servies'] === 1 ? '' : 's' ?> en attente de paiement</small></article>
@@ -19,9 +22,17 @@ $maxVentes = max(1, ...array_column($i['ventes_7_jours'], 'ventes'));
 
 <section class="dashboard-grid">
     <article class="dashboard-panel dashboard-chart-panel">
-        <div class="dashboard-panel-heading"><div><h2>Ventes payées</h2><p>Évolution sur les 7 derniers jours</p></div><span class="chart-legend"><i></i> Ariary</span></div>
-        <div class="bar-chart" role="img" aria-label="Graphique des ventes payées par jour sur les sept derniers jours">
-            <?php foreach ($i['ventes_7_jours'] as $jour): $hauteur = $jour['ventes'] > 0 ? max(5, (int) round($jour['ventes'] / $maxVentes * 100)) : 2; ?>
+        <div class="dashboard-panel-heading"><div><h2>Ventes payées</h2><p>Évolution sur <?= $e($libellePeriode) ?></p></div><span class="chart-legend"><i></i> Ariary</span></div>
+        <form class="dashboard-period-form" method="get" action="<?= $e($base) ?>/tableau-de-bord">
+            <label for="dashboard-period">Période du graphique</label>
+            <select id="dashboard-period" name="periode" onchange="this.form.submit()">
+                <option value="7j" <?= $periode === '7j' ? 'selected' : '' ?>>7 derniers jours</option>
+                <option value="30j" <?= $periode === '30j' ? 'selected' : '' ?>>30 derniers jours</option>
+                <option value="12m" <?= $periode === '12m' ? 'selected' : '' ?>>12 derniers mois</option>
+            </select>
+        </form>
+        <div class="bar-chart <?= count($pointsVentes) > 7 ? 'bar-chart-many' : '' ?>" style="grid-template-columns: repeat(<?= count($pointsVentes) ?>, minmax(0, 1fr))" role="img" aria-label="Graphique des ventes payées sur <?= $e($libellePeriode) ?>">
+            <?php foreach ($pointsVentes as $jour): $hauteur = $jour['ventes'] > 0 ? max(5, (int) round($jour['ventes'] / $maxVentes * 100)) : 2; ?>
                 <div class="bar-chart-column" aria-label="<?= $e($jour['date']) ?> : <?= number_format($jour['ventes'], 0, ',', ' ') ?> ariary">
                     <span class="bar-chart-value"><?= $jour['ventes'] > 0 ? number_format($jour['ventes'] / 1000, 0, ',', ' ') . 'k' : '—' ?></span>
                     <div class="bar-chart-track"><i style="height: <?= $hauteur ?>%"></i></div>
