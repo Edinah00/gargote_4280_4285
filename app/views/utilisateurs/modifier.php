@@ -9,6 +9,7 @@ include __DIR__ . '/../partiels/entete.php';
     <h1>Modifier un compte</h1>
     <p class="muted-copy">Modifiez les coordonnées et le rôle de ce compte.</p>
 </div>
+<?php if (!empty($emailEnAttente)): ?><p class="message" role="status">Adresse en attente de confirmation : <?= $e($emailEnAttente) ?>. L’adresse actuelle reste active.</p><?php endif; ?>
 
 <?php if (!empty($errors['general'])): ?><p class="form-error" role="alert"><?= $e($errors['general']) ?></p><?php endif; ?>
 

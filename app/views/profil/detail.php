@@ -29,6 +29,7 @@ $filAriane = [['Accueil', $base . '/'], ['Profil', '']]; include __DIR__ . '/../
 
         <dt>Adresse e-mail</dt>
         <dd><?= $e($profil['email'] ?? 'Non renseignée') ?></dd>
+        <?php if (!empty($profil['email_en_attente'])): ?><dt>Nouvelle adresse en attente</dt><dd><?= $e($profil['email_en_attente']) ?> — confirmation requise</dd><?php endif; ?>
 
         <dt>Rôle</dt>
         <dd><span class="profile-role"><?= $e($profil['role'] ?? 'Utilisateur') ?></span></dd>

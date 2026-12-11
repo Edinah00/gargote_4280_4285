@@ -13,12 +13,13 @@ include __DIR__ . '/../partiels/entete.php';
 <?php else: ?>
     <div class="table-wrap">
         <table>
-            <thead><tr><th scope="col">Nom</th><th scope="col">E-mail</th><th scope="col">Rôle</th><th scope="col">Créé le</th><th scope="col">Action</th></tr></thead>
+            <thead><tr><th scope="col">Nom</th><th scope="col">E-mail</th><th scope="col">Vérification</th><th scope="col">Rôle</th><th scope="col">Créé le</th><th scope="col">Action</th></tr></thead>
             <tbody>
             <?php foreach ($utilisateurs as $utilisateur): ?>
                 <tr>
                     <td><?= $e($utilisateur['nom_utilisateur']) ?></td>
                     <td><?= $e($utilisateur['email']) ?></td>
+                    <td><?= empty($utilisateur['email_verifie_le']) ? 'À vérifier' : 'Vérifiée' ?><?php if (!empty($utilisateur['email_en_attente'])): ?><small class="table-detail">Nouvelle : <?= $e($utilisateur['email_en_attente']) ?></small><?php endif; ?></td>
                     <td><span class="role-badge"><?= $e($utilisateur['role']) ?></span></td>
                     <td><?= $e($utilisateur['cree_le']) ?></td>
                     <td><a href="<?= $e($base) ?>/utilisateurs/<?= (int) $utilisateur['id'] ?>/modifier">Modifier</a></td>
