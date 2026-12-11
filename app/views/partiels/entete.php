@@ -10,7 +10,9 @@
 <body>
 <header class="site-header">
     <a class="brand" href="<?= htmlspecialchars($base ?? '') ?>/">Gargote<span>.</span></a>
-    <nav class="site-nav" aria-label="Navigation principale">
+    <input class="mobile-menu-toggle" type="checkbox" id="menu-mobile">
+    <label class="mobile-menu-button" for="menu-mobile"><span>Menu</span><span aria-hidden="true">☰</span></label>
+    <nav class="site-nav" id="navigation-principale" aria-label="Navigation principale">
         <?php if (!empty($_SESSION['utilisateur'])): ?>
             <a href="<?= htmlspecialchars($base ?? '') ?>/clients">Clients</a>
             <a href="<?= htmlspecialchars($base ?? '') ?>/commandes">Commandes</a>

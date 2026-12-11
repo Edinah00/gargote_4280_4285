@@ -44,6 +44,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .nav-user { color: var(--muted); font-size: .9rem; }
 .site-nav form { margin: 0; }
 .site-nav form button { min-height: 40px; padding: .45rem .8rem; }
+.mobile-menu-toggle, .mobile-menu-button { display: none; }
 
 .page-container { width: min(100% - 2rem, 1080px); margin: 3rem auto; }
 .page-card { padding: clamp(1.25rem, 4vw, 2.5rem); background: var(--surface); border: 1px solid var(--soft-border); border-radius: 16px; box-shadow: var(--shadow); }
@@ -210,8 +211,19 @@ dt { color: var(--muted); font-weight: 650; }
 dd { margin: 0; }
 
 @media (max-width: 640px) {
-    .site-header { align-items: flex-start; flex-direction: column; padding-block: 1rem; }
-    .site-nav { width: 100%; flex-wrap: wrap; }
+    .site-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding-block: .8rem; }
+    .mobile-menu-toggle { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .mobile-menu-button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: .55rem; padding: .5rem .8rem; border: 1px solid var(--soft-border); border-radius: 8px; background: #FCFBF9; color: var(--text); font-weight: 700; cursor: pointer; }
+    .mobile-menu-button span:last-child { color: var(--primary); font-size: 1.15rem; }
+    .mobile-menu-toggle:focus-visible + .mobile-menu-button { outline: 3px solid #D97706; outline-offset: 3px; }
+    .site-nav { display: none; width: 100%; grid-column: 1 / -1; align-items: stretch; gap: .35rem; padding: .7rem; border: 1px solid var(--soft-border); border-radius: 10px; background: #FCFBF9; }
+    .mobile-menu-toggle:checked ~ .site-nav { display: flex; flex-direction: column; }
+    .site-nav > a:not(.button) { display: block; padding: .65rem .7rem; border-radius: 6px; }
+    .site-nav > a:not(.button):hover { background: #F5F1EA; }
+    .site-nav > .button { width: 100%; }
+    .site-nav .nav-user { padding: .55rem .7rem .2rem; border-top: 1px solid var(--soft-border); }
+    .site-nav form { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .45rem .7rem 0; border-top: 1px solid var(--soft-border); }
+    .site-nav form span { color: var(--muted); font-size: .9rem; }
     .page-container { width: min(100% - 1rem, 1080px); margin: 1rem auto; }
     .page-card { padding: 1.1rem; border-radius: 12px; }
     table { display: block; overflow-x: auto; white-space: nowrap; }
