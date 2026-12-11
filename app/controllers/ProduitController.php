@@ -69,9 +69,10 @@ class ProduitController
 
     public function nouveau(): void
     {
-        $this->afficherFormulaire([
+        [$old, $errors] = formulaire_recuperer('produit:nouveau', [
             'nom' => '', 'prix' => '', 'stock' => '', 'categorie_id' => '', 'disponible' => '1',
-        ], [], 'Créer un produit');
+        ]);
+        $this->afficherFormulaire($old, $errors, 'Créer un produit');
     }
 
     public function creer(): void
@@ -81,7 +82,8 @@ class ProduitController
         $resultat = Validator::validerProduit($donnees, $this->categories);
 
         if ($resultat['errors']) {
-            $this->afficherFormulaire($resultat['values'], $resultat['errors'], 'Créer un produit');
+            formulaire_stocker_erreurs('produit:nouveau', $resultat['values'], $resultat['errors']);
+            Flight::redirect('/produits/nouveau');
             return;
         }
 
@@ -93,13 +95,14 @@ class ProduitController
     public function modifier(string $id): void
     {
         $produit = $this->trouverOu404((int) $id);
-        $this->afficherFormulaire([
+        [$old, $errors] = formulaire_recuperer('produit:modifier:' . (int) $id, [
             'nom' => $produit['nom'],
             'prix' => (string) $produit['prix'],
             'stock' => (string) $produit['stock'],
             'categorie_id' => (string) $produit['categorie_id'],
             'disponible' => (string) $produit['disponible'],
-        ], [], 'Modifier le produit', (int) $id);
+        ]);
+        $this->afficherFormulaire($old, $errors, 'Modifier le produit', (int) $id);
     }
 
     public function mettreAJour(string $id): void
@@ -111,7 +114,8 @@ class ProduitController
         $resultat = Validator::validerProduit($donnees, $this->categories);
 
         if ($resultat['errors']) {
-            $this->afficherFormulaire($resultat['values'], $resultat['errors'], 'Modifier le produit', $id);
+            formulaire_stocker_erreurs('produit:modifier:' . $id, $resultat['values'], $resultat['errors']);
+            Flight::redirect('/produits/' . $id . '/modifier');
             return;
         }
 
@@ -234,7 +238,7 @@ class ProduitController
     {
         $sessionJeton = (string) ($_SESSION['csrf'] ?? '');
         if ($sessionJeton === '' || !hash_equals($sessionJeton, $jeton)) {
-            Flight::halt(403, 'Requête invalide. Rechargez le formulaire.');
+            Autorisation::refuser('Requête invalide. Rechargez le formulaire.');
         }
     }
 

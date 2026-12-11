@@ -37,6 +37,7 @@ document.addEventListener('submit', function (event) {
 
         const bouton = form.querySelector('button[type="submit"], input[type="submit"]');
         if (bouton) {
+            bouton.dataset.envoiEnCours = 'true';
             if (bouton instanceof HTMLButtonElement) {
                 bouton.dataset.texteInitial = bouton.textContent;
                 bouton.textContent = 'Envoi en cours…';
@@ -54,7 +55,7 @@ window.addEventListener('pageshow', function () {
     document.querySelectorAll('form[aria-busy="true"]').forEach(function (form) {
         form.removeAttribute('aria-busy');
     });
-    document.querySelectorAll('button:disabled, input[type="submit"]:disabled').forEach(function (bouton) {
+    document.querySelectorAll('[data-envoi-en-cours="true"]').forEach(function (bouton) {
         bouton.disabled = false;
         if (bouton instanceof HTMLButtonElement && bouton.dataset.texteInitial !== undefined) {
             bouton.textContent = bouton.dataset.texteInitial;
@@ -63,6 +64,7 @@ window.addEventListener('pageshow', function () {
             bouton.value = bouton.dataset.texteInitial;
             delete bouton.dataset.texteInitial;
         }
+        delete bouton.dataset.envoiEnCours;
     });
 
     try {

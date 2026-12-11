@@ -22,10 +22,11 @@ class ProfilController
     public function modifier(): void
     {
         $profil = $this->profilConnecte();
-        $this->afficherFormulaire([
+        [$old, $errors] = formulaire_recuperer('profil:modifier', [
             'nom_utilisateur' => $profil['nom_utilisateur'],
             'email' => $profil['email'],
-        ], []);
+        ]);
+        $this->afficherFormulaire($old, $errors);
     }
 
     public function enregistrer(): void
@@ -34,7 +35,7 @@ class ProfilController
         $data = Flight::request()->data;
         $token = is_scalar($data->csrf ?? null) ? (string) $data->csrf : '';
         if (empty($_SESSION['csrf']) || !hash_equals((string) $_SESSION['csrf'], $token)) {
-            Flight::halt(403, 'Requête invalide. Rechargez le formulaire.');
+            Autorisation::refuser('Requête invalide. Rechargez le formulaire.');
         }
 
         $old = [
@@ -52,7 +53,8 @@ class ProfilController
 
         $errors = $this->valider($old, $ancien, $nouveau, $confirmation, $profil, $id);
         if ($errors) {
-            $this->afficherFormulaire($old, $errors);
+            formulaire_stocker_erreurs('profil:modifier', $old, $errors);
+            Flight::redirect('/profil/modifier');
             return;
         }
 
@@ -61,7 +63,8 @@ class ProfilController
             $this->repo->mettreAJourProfil($id, $old['nom_utilisateur'], $old['email'], $hash);
         } catch (PDOException $e) {
             // Protège aussi contre une collision d'e-mail entre la validation et l'UPDATE.
-            $this->afficherFormulaire($old, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
+            formulaire_stocker_erreurs('profil:modifier', $old, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
+            Flight::redirect('/profil/modifier');
             return;
         }
 

@@ -1,6 +1,7 @@
 <?php
 $titrePage = 'Produits supprimés';
 include __DIR__ . '/../partiels/entete.php';
+$filAriane = [['Accueil', $base . '/'], ['Produits', $base . '/produits'], ['Produits supprimés', '']]; include __DIR__ . '/../partiels/fil_ariane.php';
 $e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
 ?>
 <p><a class="button button-secondary" href="<?= $e($base) ?>/produits">&larr; Retour aux produits actifs</a></p>

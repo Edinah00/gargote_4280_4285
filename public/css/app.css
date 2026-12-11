@@ -299,3 +299,7 @@ dd { margin: 0; }
     .bar-chart { height: 190px; gap: .25rem; }
     .bar-chart-value { font-size: .62rem; }
 }
+
+.breadcrumb-list { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 1rem; padding: 0; list-style: none; color: var(--muted); font-size: .9rem; }
+.breadcrumb-list li + li::before { content: '›'; margin-right: .45rem; color: var(--muted); }
+.breadcrumb-list a { color: inherit; }

@@ -18,7 +18,7 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/clients', $
 <p class="list-summary"><?= (int) $total ?> client(s) au total, page <?= (int) $page ?> sur <?= (int) $nbPages ?>.</p>
 <?php if (empty($clients)): ?>
     <?php if ($filtresActifs): ?><div class="empty-state"><h2>Aucun résultat pour ces critères</h2><p><a href="<?= liste_url($base, '/clients') ?>">Réinitialiser les critères</a></p></div>
-    <?php else: ?><p class="empty-state">Aucun client pour le moment.</p><?php endif; ?>
+    <?php else: ?><div class="empty-state"><h2>Aucun client pour le moment</h2><p>Ajoutez un client pour pouvoir créer ses commandes.</p><?php if (!empty($peutModifier)): ?><p><a class="button" href="<?= $e($base) ?>/clients/nouveau">Ajouter le premier client</a></p><?php endif; ?></div><?php endif; ?>
 <?php else: ?>
 <div class="table-wrap"><table>
     <thead><tr>

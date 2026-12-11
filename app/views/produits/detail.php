@@ -1,4 +1,5 @@
 <?php $titrePage = 'Détail du produit'; include __DIR__ . '/../partiels/entete.php'; ?>
+<?php $filAriane = [['Accueil', $base . '/'], ['Produits', $base . '/produits'], [$produit['nom'], '']]; include __DIR__ . '/../partiels/fil_ariane.php'; ?>
 <p><a class="button button-secondary" href="<?= htmlspecialchars($base) ?>/produits">&larr; Retour aux produits</a></p>
 
 <div class="page-heading">

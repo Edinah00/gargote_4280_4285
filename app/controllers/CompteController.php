@@ -15,7 +15,8 @@ class CompteController
     // GET /inscription
     public function formulaireInscription(): void
     {
-        $this->afficherInscription(['nom_utilisateur' => '', 'email' => ''], []);
+        [$old, $errors] = formulaire_recuperer('auth:inscription', ['nom_utilisateur' => '', 'email' => '']);
+        $this->afficherInscription($old, $errors);
     }
 
     // POST /inscription
@@ -26,7 +27,7 @@ class CompteController
 
         $sessionCsrf = (string) ($_SESSION['csrf'] ?? '');
         if ($sessionCsrf === '' || !hash_equals($sessionCsrf, $csrf)) {
-            Flight::halt(403, 'Requête invalide');
+            Autorisation::refuser('Requête invalide. Rechargez le formulaire.');
         }
 
         $old = [
@@ -38,14 +39,15 @@ class CompteController
 
         $errors = $this->valider($old, $mdp, $confirmation);
         if ($errors) {
-            $this->afficherInscription($old, $errors);
+            formulaire_stocker_erreurs('auth:inscription', $old, $errors);
+            Flight::redirect('/inscription');
             return;
         }
 
         // Tout nouvel inscrit reçoit le rôle le plus faible
         $roleId = $this->repo->idRole('Utilisateur');
         if ($roleId === null) {
-            Flight::halt(500, 'Configuration invalide');
+            throw new RuntimeException('Rôle Utilisateur manquant dans la base.');
         }
 
         try {
@@ -57,7 +59,8 @@ class CompteController
             );
         } catch (PDOException $e) {
             // Deux inscriptions simultanées avec le même e-mail : la base refuse (UNIQUE)
-            $this->afficherInscription($old, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
+            formulaire_stocker_erreurs('auth:inscription', $old, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
+            Flight::redirect('/inscription');
             return;
         }
 
@@ -110,7 +113,8 @@ class CompteController
         // GET /connexion
     public function formulaireConnexion(): void
     {
-        $this->afficherConnexion('', []);
+        [$old, $errors] = formulaire_recuperer('auth:connexion', ['email' => '']);
+        $this->afficherConnexion($old['email'], $errors);
     }
 
     // POST /connexion
@@ -121,7 +125,7 @@ class CompteController
 
         $sessionCsrf = (string) ($_SESSION['csrf'] ?? '');
         if ($sessionCsrf === '' || !hash_equals($sessionCsrf, $csrf)) {
-            Flight::halt(403, 'Requête invalide');
+            Autorisation::refuser('Requête invalide. Rechargez le formulaire.');
         }
 
         $email = mb_strtolower(trim($this->chaine($data->email ?? '')));
@@ -135,7 +139,8 @@ class CompteController
             $errors['mot_de_passe'] = 'E-mail ou mot de passe incorrect.';
         }
         if ($errors) {
-            $this->afficherConnexion($email, $errors);
+            formulaire_stocker_erreurs('auth:connexion', ['email' => $email], $errors);
+            Flight::redirect('/connexion');
             return;
         }
 
@@ -147,7 +152,8 @@ class CompteController
         $ok   = password_verify($mdp, $hash);
 
         if ($utilisateur === null || !$ok) {
-            $this->afficherConnexion($email, ['mot_de_passe' => 'E-mail ou mot de passe incorrect.']);
+            formulaire_stocker_erreurs('auth:connexion', ['email' => $email], ['mot_de_passe' => 'E-mail ou mot de passe incorrect.']);
+            Flight::redirect('/connexion');
             return;
         }
 
@@ -190,7 +196,7 @@ class CompteController
         $sessionCsrf = (string) ($_SESSION['csrf'] ?? '');
         $csrf = $this->chaine($data->csrf ?? '');
         if ($sessionCsrf === '' || !hash_equals($sessionCsrf, $csrf)) {
-            Flight::halt(403, 'Requête invalide');
+            Autorisation::refuser('Requête invalide. Rechargez le formulaire.');
         }
 
         // 1. Vider les données de session

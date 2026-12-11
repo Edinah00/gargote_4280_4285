@@ -1,6 +1,7 @@
 <?php
 $titrePage = 'Supprimer le produit';
 include __DIR__ . '/../partiels/entete.php';
+$filAriane = [['Accueil', $base . '/'], ['Produits', $base . '/produits'], [$produit['nom'], $base . '/produits/' . (int) $produit['id']], ['Suppression', '']]; include __DIR__ . '/../partiels/fil_ariane.php';
 $e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
 $lignesLiees = (int) $lignesLiees;
 ?>

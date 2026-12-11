@@ -9,5 +9,6 @@
 
 # Base SQLite générée par database/init.php
 /database/gargote.db
+/var/log/*.log
 
 AGENTS.md

@@ -1,4 +1,5 @@
 <?php $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); $titrePage = 'Nouveau client'; include __DIR__ . '/../partiels/entete.php'; ?>
+<?php $filAriane = [['Accueil', $base . '/'], ['Clients', $base . '/clients'], ['Nouveau client', '']]; include __DIR__ . '/../partiels/fil_ariane.php'; ?>
 <h1>Nouveau client</h1>
 
 <form method="post" action="<?= $e($base) ?>/clients" novalidate>

@@ -1,4 +1,6 @@
 <?php
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
 require __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../app/helpers.php';
 date_default_timezone_set('Indian/Antananarivo');
@@ -16,11 +18,15 @@ Flight::route('GET /', function () {
     Flight::render('accueil', ['base' => rtrim(Flight::request()->base, '/')]);
 });
 
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+require_once __DIR__ . '/../app/erreurs.php';
 
 require_once __DIR__ . '/../app/services/Autorisation.php';
 Flight::before('start', [Autorisation::class, 'verifier']);
 
 require __DIR__ . '/../app/routes.php';
 
+ob_start();
 Flight::start();

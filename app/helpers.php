@@ -68,3 +68,18 @@ function liste_like(string $valeur): string
 {
     return '%' . strtr($valeur, ['\\' => '\\\\', '%' => '\\%', '_' => '\\_']) . '%';
 }
+
+function formulaire_stocker_erreurs(string $cle, array $old, array $errors): void
+{
+    $_SESSION['_formulaires'][$cle] = ['old' => $old, 'errors' => $errors];
+}
+
+function formulaire_recuperer(string $cle, array $oldDefaut, array $errorsDefaut = []): array
+{
+    $etat = $_SESSION['_formulaires'][$cle] ?? null;
+    unset($_SESSION['_formulaires'][$cle]);
+    return [
+        is_array($etat['old'] ?? null) ? array_replace($oldDefaut, $etat['old']) : $oldDefaut,
+        is_array($etat['errors'] ?? null) ? $etat['errors'] : $errorsDefaut,
+    ];
+}

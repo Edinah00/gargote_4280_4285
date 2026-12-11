@@ -13,7 +13,8 @@ class ClientController
     // création
     public function nouveau(): void
     {
-        $this->formulaire('clients/nouveau', ['nom' => '', 'email' => '', 'telephone' => ''], []);
+        [$old, $errors] = formulaire_recuperer('client:nouveau', ['nom' => '', 'email' => '', 'telephone' => '']);
+        $this->formulaire('clients/nouveau', $old, $errors);
     }
 
     public function creer(): void
@@ -23,7 +24,8 @@ class ClientController
         $errors = $this->valider($old);
 
         if ($errors) {
-            $this->formulaire('clients/nouveau', $old, $errors);
+            formulaire_stocker_erreurs('client:nouveau', $old, $errors);
+            Flight::redirect('/clients/nouveau');
             return;
         }
 
@@ -49,7 +51,8 @@ class ClientController
             'email'     => $client['email'] ?? '',
             'telephone' => $client['telephone'] ?? '',
         ];
-        $this->formulaire('clients/modifier', $old, [], (int) $id);
+        [$old, $errors] = formulaire_recuperer('client:modifier:' . (int) $id, $old);
+        $this->formulaire('clients/modifier', $old, $errors, (int) $id);
     }
 
     public function mettreAJour($id): void
@@ -62,7 +65,8 @@ class ClientController
         $errors = $this->valider($old, $id);
 
         if ($errors) {
-            $this->formulaire('clients/modifier', $old, $errors, $id);
+            formulaire_stocker_erreurs('client:modifier:' . $id, $old, $errors);
+            Flight::redirect('/clients/' . $id . '/modifier');
             return;
         }
 
@@ -152,7 +156,7 @@ class ClientController
         $token = is_scalar($brut) ? (string) $brut : '';
         $sessionToken = (string) ($_SESSION['csrf'] ?? '');
         if ($sessionToken === '' || !hash_equals($sessionToken, $token)) {
-            Flight::halt(403, 'Requête invalide');
+            Autorisation::refuser('Requête invalide. Rechargez le formulaire.');
         }
     }
 

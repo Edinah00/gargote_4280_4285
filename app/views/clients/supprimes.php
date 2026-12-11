@@ -1,6 +1,7 @@
 <?php
 $titrePage = 'Clients supprimés';
 include __DIR__ . '/../partiels/entete.php';
+$filAriane = [['Accueil', $base . '/'], ['Clients', $base . '/clients'], ['Clients supprimés', '']]; include __DIR__ . '/../partiels/fil_ariane.php';
 $e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
 ?>
 <p><a class="button button-secondary" href="<?= $e($base) ?>/clients">&larr; Retour aux clients actifs</a></p>

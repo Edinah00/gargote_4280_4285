@@ -27,7 +27,7 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/commandes',
 <p class="list-summary"><?= (int) $total ?> commande<?= $total === 1 ? '' : 's' ?>.</p>
 <?php if (!$commandes): ?>
     <?php if ($filtresActifs): ?><div class="empty-state"><h2>Aucun résultat pour ces critères</h2><p><a href="<?= liste_url($base, '/commandes') ?>">Réinitialiser les critères</a></p></div>
-    <?php else: ?><p class="empty-state">Aucune commande pour le moment.</p><?php endif; ?>
+    <?php else: ?><div class="empty-state"><h2>Aucune commande pour le moment</h2><p>Créez une commande pour enregistrer une vente.</p><?php if (!empty($peutCreer)): ?><p><a class="button" href="<?= $e($base) ?>/commandes/nouveau">Créer la première commande</a></p><?php endif; ?></div><?php endif; ?>
 <?php else: ?>
     <div class="table-wrap"><table>
         <thead><tr>

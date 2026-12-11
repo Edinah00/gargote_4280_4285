@@ -1,4 +1,5 @@
 <?php $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); $titrePage = 'Supprimer le client'; include __DIR__ . '/../partiels/entete.php'; ?>
+<?php $filAriane = [['Accueil', $base . '/'], ['Clients', $base . '/clients'], [$client['nom'], $base . '/clients/' . (int) $client['id']], ['Suppression', '']]; include __DIR__ . '/../partiels/fil_ariane.php'; ?>
 <?php $commandesLiees = (int) $commandesLiees; ?>
 <h1>Supprimer le client</h1>
 

@@ -32,7 +32,9 @@ class UtilisateurAdminController
     public function modifier(string $id): void
     {
         $compte = $this->trouverOu404((int) $id);
-        $this->afficherFormulaire($compte, [], (int) $id);
+        $defaut = ['nom_utilisateur' => $compte['nom_utilisateur'], 'email' => $compte['email'], 'role_id' => (string) $compte['role_id']];
+        [$old, $errors] = formulaire_recuperer('utilisateur:modifier:' . (int) $id, $defaut);
+        $this->afficherFormulaire($old, $errors, (int) $id);
     }
 
     public function enregistrer(string $id): void
@@ -42,7 +44,7 @@ class UtilisateurAdminController
         $data = Flight::request()->data;
         $token = is_scalar($data->csrf ?? null) ? (string) $data->csrf : '';
         if (empty($_SESSION['csrf']) || !hash_equals((string) $_SESSION['csrf'], $token)) {
-            Flight::halt(403, 'Requête invalide. Rechargez le formulaire.');
+            Autorisation::refuser('Requête invalide. Rechargez le formulaire.');
         }
 
         $old = [
@@ -85,14 +87,16 @@ class UtilisateurAdminController
         }
 
         if ($errors) {
-            $this->afficherFormulaire($old, $errors, $id);
+            formulaire_stocker_erreurs('utilisateur:modifier:' . $id, $old, $errors);
+            Flight::redirect('/utilisateurs/' . $id . '/modifier');
             return;
         }
 
         try {
             $this->repo->mettreAJourCompteAdmin($id, $old['nom_utilisateur'], $old['email'], (int) $roleId);
         } catch (PDOException $e) {
-            $this->afficherFormulaire($old, ['email' => 'Impossible d’enregistrer cette adresse e-mail.'], $id);
+            formulaire_stocker_erreurs('utilisateur:modifier:' . $id, $old, ['email' => 'Impossible d’enregistrer cette adresse e-mail.']);
+            Flight::redirect('/utilisateurs/' . $id . '/modifier');
             return;
         }
 

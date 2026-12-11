@@ -5,6 +5,7 @@ $old = $old ?? [];
 $errors = $errors ?? [];
 $base = $base ?? '';
 include __DIR__ . '/../partiels/entete.php';
+$filAriane = [['Accueil', $base . '/'], ['Profil', $base . '/profil'], ['Modification', '']]; include __DIR__ . '/../partiels/fil_ariane.php';
 ?>
 <p><a class="button button-secondary button-small" href="<?= $e($base) ?>/">&larr; Retour à l’accueil</a></p>
 

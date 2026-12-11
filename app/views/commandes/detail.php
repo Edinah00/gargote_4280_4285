@@ -2,6 +2,7 @@
 $e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
 $titrePage = 'Détail de la commande';
 include __DIR__ . '/../partiels/entete.php';
+$filAriane = [['Accueil', $base . '/'], ['Commandes', $base . '/commandes'], ['Commande #' . (int) $commande['id'], '']]; include __DIR__ . '/../partiels/fil_ariane.php';
 $base = $base ?? '';
 $lignes = $lignes ?? ($commande['lignes'] ?? []);
 $statuts = [

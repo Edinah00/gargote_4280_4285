@@ -48,10 +48,8 @@ class CommandeController
 
     public function nouveau(): void
     {
-        $this->afficherCreation(
-            ['client_id' => '', 'quantites' => []],
-            []
-        );
+        [$old, $errors] = formulaire_recuperer('commande:nouveau', ['client_id' => '', 'quantites' => []]);
+        $this->afficherCreation($old, $errors);
     }
 
     public function creer(): void
@@ -64,7 +62,8 @@ class CommandeController
         $old = ['client_id' => $donnees['client_id'], 'quantites' => $donnees['old_quantites']];
         $clientId = filter_var($donnees['client_id'], FILTER_VALIDATE_INT);
         if ($clientId === false || $clientId < 1) {
-            $this->afficherCreation($old, ['client_id' => 'Choisissez un client existant.']);
+            formulaire_stocker_erreurs('commande:nouveau', $old, ['client_id' => 'Choisissez un client existant.']);
+            Flight::redirect('/commandes/nouveau');
             return;
         }
 
@@ -74,7 +73,8 @@ class CommandeController
             $_SESSION['flash'] = 'Commande créée.';
             Flight::redirect('/commandes');
         } catch (CommandeException $e) {
-            $this->afficherCreation($old, $e->erreurs());
+            formulaire_stocker_erreurs('commande:nouveau', $old, $e->erreurs());
+            Flight::redirect('/commandes/nouveau');
         }
     }
 
@@ -115,7 +115,8 @@ class CommandeController
         foreach ($this->repo->lignes((int) $id) as $ligne) {
             $quantites[(string) $ligne['produit_id']] = (string) $ligne['quantite'];
         }
-        $this->afficherModification((int) $id, ['quantites' => $quantites], []);
+        [$old, $errors] = formulaire_recuperer('commande:modifier:' . (int) $id, ['quantites' => $quantites]);
+        $this->afficherModification((int) $id, $old, $errors);
     }
 
     public function mettreAJour(string $id): void
@@ -133,7 +134,8 @@ class CommandeController
             $_SESSION['flash'] = 'Commande modifiée.';
             Flight::redirect('/commandes');
         } catch (CommandeException $e) {
-            $this->afficherModification($id, $old, $e->erreurs());
+            formulaire_stocker_erreurs('commande:modifier:' . $id, $old, $e->erreurs());
+            Flight::redirect('/commandes/' . $id . '/modifier');
         }
     }
 
@@ -236,7 +238,7 @@ class CommandeController
     {
         $sessionJeton = (string) ($_SESSION['csrf'] ?? '');
         if ($sessionJeton === '' || !hash_equals($sessionJeton, $jeton)) {
-            Flight::halt(403, 'Requête invalide. Rechargez la page et réessayez.');
+            Autorisation::refuser('Requête invalide. Rechargez le formulaire.');
         }
     }
 

@@ -1,6 +1,7 @@
 <?php
 $titrePage = 'Fiche client';
 include __DIR__ . '/../partiels/entete.php';
+$filAriane = [['Accueil', $base . '/'], ['Clients', $base . '/clients'], [$client['nom'], '']]; include __DIR__ . '/../partiels/fil_ariane.php';
 $libelles = [
     'en_cours' => 'En cours',
     'servie'   => 'Servie',

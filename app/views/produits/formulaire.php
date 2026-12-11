@@ -1,4 +1,5 @@
 <?php $titrePage = $titreFormulaire; include __DIR__ . '/../partiels/entete.php'; ?>
+<?php $filAriane = [['Accueil', $base . '/'], ['Produits', $base . '/produits'], [$id === null ? 'Nouveau produit' : 'Modifier ' . $old['nom'], '']]; include __DIR__ . '/../partiels/fil_ariane.php'; ?>
 <p><a class="button button-secondary" href="<?= htmlspecialchars($base) ?>/produits">&larr; Retour aux produits</a></p>
 <h1><?= htmlspecialchars($titreFormulaire, ENT_QUOTES, 'UTF-8') ?></h1>
 

@@ -67,6 +67,8 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/produits', 
             <p><a href="<?= liste_url($base, '/produits') ?>">Réinitialiser les critères</a></p>
         <?php else: ?>
             <h2>Aucun produit pour le moment</h2>
+            <p>Ajoutez un produit pour le proposer dans les commandes.</p>
+            <?php if ($peutModifier): ?><p><a class="button" href="<?= htmlspecialchars($base) ?>/produits/nouveau">Ajouter le premier produit</a></p><?php endif; ?>
         <?php endif; ?>
     </div>
 <?php else: ?>

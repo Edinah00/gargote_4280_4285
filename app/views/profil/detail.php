@@ -4,6 +4,7 @@ $titrePage = 'Mon profil';
 $profil = $profil ?? $utilisateur ?? [];
 $base = $base ?? '';
 include __DIR__ . '/../partiels/entete.php';
+$filAriane = [['Accueil', $base . '/'], ['Profil', '']]; include __DIR__ . '/../partiels/fil_ariane.php';
 ?>
 <div class="profile-heading profile-overview-heading">
     <div>

@@ -1,6 +1,7 @@
 <?php
 $titrePage = 'Suppression définitive du client';
 include __DIR__ . '/../partiels/entete.php';
+$filAriane = [['Accueil', $base . '/'], ['Clients', $base . '/clients'], ['Clients supprimés', $base . '/clients/supprimes'], [$client['nom'], '']]; include __DIR__ . '/../partiels/fil_ariane.php';
 $e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
 $commandesLiees = (int) $commandesLiees;
 ?>
