@@ -3,6 +3,7 @@ require_once __DIR__ . '/controllers/ClientController.php';
 require_once __DIR__ . '/controllers/ClientLectureController.php';
 require_once __DIR__ . '/erreurs.php';
 require_once __DIR__ . '/controllers/CompteController.php';
+require_once __DIR__ . '/controllers/ProduitController.php';
 
 // Routes de lecture (Mpiaro)
 Flight::route('GET /clients', [new ClientLectureController(), 'liste']);
@@ -14,6 +15,14 @@ Flight::route('GET /clients/@id:[0-9]+/modifier', [new ClientController(), 'modi
 Flight::route('POST /clients/@id:[0-9]+', [new ClientController(), 'mettreAJour']);
 Flight::route('GET /clients/@id:[0-9]+/supprimer', [new ClientController(), 'confirmerSuppression']);
 Flight::route('POST /clients/@id:[0-9]+/supprimer', [new ClientController(), 'supprimer']);
+
+// Produits : la route /nouveau précède les routes avec identifiant.
+Flight::route('GET /produits', [new ProduitController(), 'liste']);
+Flight::route('GET /produits/nouveau', [new ProduitController(), 'nouveau']);
+Flight::route('POST /produits', [new ProduitController(), 'creer']);
+Flight::route('GET /produits/@id:[0-9]+/modifier', [new ProduitController(), 'modifier']);
+Flight::route('POST /produits/@id:[0-9]+', [new ProduitController(), 'mettreAJour']);
+Flight::route('GET /produits/@id:[0-9]+', [new ProduitController(), 'detail']);
 
 // Inscription, connexion, déconnexion (Mpiaro)
 Flight::route('GET /inscription',  [new CompteController(), 'formulaireInscription']);

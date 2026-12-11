@@ -26,9 +26,16 @@ class Autorisation
             ['POST', '#^/clients/\d+$#',               [$U, $G]],
             ['*',    '#^/clients/\d+/supprimer$#',     [$G]],
 
-            // produits et catégories
-            ['GET',  '#^/(produits|categories)(/\d+)?$#', [$U, $G, $A]],
-            ['*',    '#^/(produits|categories)(/.*)?$#',  [$G]],
+            // produits : lecture pour tout compte, écriture réservée au Gestionnaire
+            ['GET',  '#^/produits(?:/\d+)?$#',            [$U, $G, $A]],
+            ['GET',  '#^/produits/nouveau$#',              [$G]],
+            ['POST', '#^/produits$#',                      [$G]],
+            ['GET',  '#^/produits/\d+/modifier$#',         [$G]],
+            ['POST', '#^/produits/\d+$#',                  [$G]],
+
+            // catégories
+            ['GET',  '#^/categories(?:/\d+)?$#',           [$U, $G, $A]],
+            ['*',    '#^/categories(/.*)?$#',              [$G]],
 
             // commandes
             ['GET',  '#^/commandes(/\d+)?$#',          [$U, $G, $A]],
@@ -83,7 +90,11 @@ class Autorisation
 
         $role = mb_strtolower(trim((string) ($user['role'] ?? '')));
         if ($roles !== [] && !in_array($role, $roles, true)) {
-            Flight::halt(403, 'Accès refusé');
+            http_response_code(403);
+            Flight::render('erreurs/403', [
+                'base' => rtrim((string) Flight::request()->base, '/'),
+            ]);
+            exit;
         }
     }
 }

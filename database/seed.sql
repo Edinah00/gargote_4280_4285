@@ -35,23 +35,23 @@ INSERT INTO categorie (id, nom) VALUES
   (4, 'Desserts');
 
 -- Produits (prix en Ariary ; le dernier est supprimé logiquement)
-INSERT INTO produit (id, nom, prix, categorie_id, disponible, supprime_le) VALUES
-  (1, 'Romazava', 6000, 1, 1, NULL),
-  (2, 'Ravitoto sy henakisoa', 7000, 1, 1, NULL),
-  (3, 'Vary sy laoka (poulet)', 5500, 1, 1, NULL),
-  (4, 'Kitoza grillé', 8000, 1, 1, NULL),
-  (5, 'Akoho sy voanio', 9000, 1, 0, NULL),
-  (6, 'Mofo gasy', 300, 2, 1, NULL),
-  (7, 'Mofo anana', 500, 2, 1, NULL),
-  (8, 'Sambos', 400, 2, 1, NULL),
-  (9, 'Ranonapango', 500, 3, 1, NULL),
-  (10, 'Jus de citron', 1500, 3, 1, NULL),
-  (11, 'Eau minérale 1,5 L', 2000, 3, 1, NULL),
-  (12, 'Coca-Cola 33 cl', 2500, 3, 1, NULL),
-  (13, 'Café noir', 800, 3, 1, NULL),
-  (14, 'Koba', 500, 4, 1, NULL),
-  (15, 'Salade de fruits', 2000, 4, 1, NULL),
-  (16, 'Ancien plat du jour', 4000, 1, 0, '2026-11-20 10:00:00');
+INSERT INTO produit (id, nom, prix, stock, categorie_id, disponible, supprime_le) VALUES
+  (1, 'Romazava', 6000, 18, 1, 1, NULL),
+  (2, 'Ravitoto sy henakisoa', 7000, 12, 1, 1, NULL),
+  (3, 'Vary sy laoka (poulet)', 5500, 20, 1, 1, NULL),
+  (4, 'Kitoza grillé', 8000, 8, 1, 1, NULL),
+  (5, 'Akoho sy voanio', 9000, 0, 1, 0, NULL),
+  (6, 'Mofo gasy', 300, 40, 2, 1, NULL),
+  (7, 'Mofo anana', 500, 30, 2, 1, NULL),
+  (8, 'Sambos', 400, 25, 2, 1, NULL),
+  (9, 'Ranonapango', 500, 35, 3, 1, NULL),
+  (10, 'Jus de citron', 1500, 16, 3, 1, NULL),
+  (11, 'Eau minérale 1,5 L', 2000, 24, 3, 1, NULL),
+  (12, 'Coca-Cola 33 cl', 2500, 18, 3, 1, NULL),
+  (13, 'Café noir', 800, 50, 3, 1, NULL),
+  (14, 'Koba', 500, 20, 4, 1, NULL),
+  (15, 'Salade de fruits', 2000, 10, 4, 1, NULL),
+  (16, 'Ancien plat du jour', 4000, 0, 1, 0, '2026-11-20 10:00:00');
 
 -- Clients (le dernier est supprimé logiquement)
 INSERT INTO client (id, nom, email, telephone, cree_le, supprime_le) VALUES

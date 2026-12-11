@@ -17,6 +17,9 @@ $urlPage = static function (int $numero) use ($base, $criteres): string {
         <p class="eyebrow">Catalogue</p>
         <h1>Produits</h1>
     </div>
+    <?php if ($peutModifier): ?>
+        <a class="button" href="<?= htmlspecialchars($base) ?>/produits/nouveau">Nouveau produit</a>
+    <?php endif; ?>
 </div>
 
 <form class="filter-form" method="get" action="<?= htmlspecialchars($base) ?>/produits">
@@ -72,14 +75,16 @@ $urlPage = static function (int $numero) use ($base, $criteres): string {
 <?php else: ?>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Disponibilité</th></tr></thead>
+            <thead><tr><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th>Disponibilité</th><?php if ($peutModifier): ?><th>Actions</th><?php endif; ?></tr></thead>
             <tbody>
             <?php foreach ($produits as $produit): ?>
                 <tr>
-                    <td><?= htmlspecialchars($produit['nom'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><a href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>"><?= htmlspecialchars($produit['nom'], ENT_QUOTES, 'UTF-8') ?></a></td>
                     <td><?= htmlspecialchars($produit['categorie'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= number_format((int) $produit['prix'], 0, ',', ' ') ?> Ar</td>
+                    <td><?= (int) $produit['stock'] ?></td>
                     <td><span class="availability <?= (int) $produit['disponible'] === 1 ? 'is-available' : 'is-unavailable' ?>"><?= (int) $produit['disponible'] === 1 ? 'Disponible' : 'Indisponible' ?></span></td>
+                    <?php if ($peutModifier): ?><td><a href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>/modifier">Modifier</a></td><?php endif; ?>
                 </tr>
             <?php endforeach; ?>
             </tbody>

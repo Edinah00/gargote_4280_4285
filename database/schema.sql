@@ -33,6 +33,7 @@ CREATE TABLE produit (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     nom          TEXT NOT NULL,
     prix         INTEGER NOT NULL CHECK (prix >= 0), -- Ariary
+    stock        INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
     categorie_id INTEGER NOT NULL REFERENCES categorie(id) ON DELETE RESTRICT,
     disponible   INTEGER NOT NULL DEFAULT 1 CHECK (disponible IN (0, 1)),
     supprime_le  TEXT -- suppression logique
