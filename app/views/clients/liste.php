@@ -1,13 +1,6 @@
 <?php $titrePage = 'Clients'; include __DIR__ . '/../partiels/entete.php'; ?>
 <h1>Clients</h1>
 
-<?php if ($flash): ?>
-    <p role="status"><?= htmlspecialchars($flash) ?></p>
-<?php endif; ?>
-<?php if ($erreur): ?>
-    <p role="alert"><?= htmlspecialchars($erreur) ?></p>
-<?php endif; ?>
-
 <p><a class="button" href="<?= $base ?>/clients/nouveau">Nouveau client</a></p>
 <table>
     <thead>

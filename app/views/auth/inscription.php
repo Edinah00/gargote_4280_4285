@@ -10,7 +10,7 @@
                value="<?= htmlspecialchars($old['nom_utilisateur']) ?>"
                autocomplete="username" required>
         <?php if (isset($errors['nom_utilisateur'])): ?>
-            <br><small role="alert"><?= htmlspecialchars($errors['nom_utilisateur']) ?></small>
+            <br><small class="erreur-champ" role="alert"><?= htmlspecialchars($errors['nom_utilisateur']) ?></small>
         <?php endif; ?>
     </p>
 
@@ -20,7 +20,7 @@
                value="<?= htmlspecialchars($old['email']) ?>"
                autocomplete="email" required>
         <?php if (isset($errors['email'])): ?>
-            <br><small role="alert"><?= htmlspecialchars($errors['email']) ?></small>
+            <br><small class="erreur-champ" role="alert"><?= htmlspecialchars($errors['email']) ?></small>
         <?php endif; ?>
     </p>
 
@@ -29,7 +29,7 @@
         <input type="password" id="mot_de_passe" name="mot_de_passe"
                autocomplete="new-password" required>
         <?php if (isset($errors['mot_de_passe'])): ?>
-            <br><small role="alert"><?= htmlspecialchars($errors['mot_de_passe']) ?></small>
+            <br><small class="erreur-champ" role="alert"><?= htmlspecialchars($errors['mot_de_passe']) ?></small>
         <?php endif; ?>
     </p>
 
@@ -38,7 +38,7 @@
         <input type="password" id="confirmation" name="confirmation"
                autocomplete="new-password" required>
         <?php if (isset($errors['confirmation'])): ?>
-            <br><small role="alert"><?= htmlspecialchars($errors['confirmation']) ?></small>
+            <br><small class="erreur-champ" role="alert"><?= htmlspecialchars($errors['confirmation']) ?></small>
         <?php endif; ?>
     </p>
 

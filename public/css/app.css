@@ -231,3 +231,7 @@ dd { margin: 0; }
     .profile-overview-heading { align-items: flex-start; flex-direction: column; }
     .profile-overview { flex-direction: column; }
 }
+
+.message { padding: .85rem 1rem; margin: 0 0 1.2rem; border-left: 4px solid; border-radius: 8px; }
+.message-succes { background: #e6f4ea; color: #14532d; border-left-color: #14532d; }
+.message-erreur { background: #fdecea; color: #7f1d1d; border-left-color: #7f1d1d; }

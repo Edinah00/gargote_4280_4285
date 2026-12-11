@@ -108,11 +108,7 @@ class CompteController
         // GET /connexion
     public function formulaireConnexion(): void
     {
-        // Message posé par l'inscription ; affiché une seule fois
-        $flash = $_SESSION['flash'] ?? null;
-        unset($_SESSION['flash']);
-
-        $this->afficherConnexion('', null, $flash);
+        $this->afficherConnexion('', null, null);
     }
 
     // POST /connexion
@@ -136,7 +132,8 @@ class CompteController
 
         if ($utilisateur === null || !$ok) {
             // Même message dans tous les cas d'échec
-            $this->afficherConnexion($email, 'E-mail ou mot de passe incorrect.', null);
+            $_SESSION['erreur'] = 'E-mail ou mot de passe incorrect.';
+            Flight::redirect('/connexion');
             return;
         }
 

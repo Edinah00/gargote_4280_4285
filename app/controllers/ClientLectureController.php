@@ -15,11 +15,6 @@ class ClientLectureController
     // GET /clients?page=2
     public function liste(): void
     {
-        $flash = $_SESSION['flash'] ?? null;
-        $erreur = $_SESSION['erreur'] ?? null;
-        unset($_SESSION['flash']);
-        unset($_SESSION['erreur']);
-
         $total      = $this->repo->compter();
         $nbPages    = max(1, (int) ceil($total / self::PAR_PAGE));
 
@@ -36,8 +31,6 @@ class ClientLectureController
             'page'     => $page,
             'nbPages'  => $nbPages,
             'total'    => $total,
-            'flash'    => $flash,
-            'erreur'   => $erreur,
             'base'     => rtrim(Flight::request()->base, '/'),
         ]);
     }

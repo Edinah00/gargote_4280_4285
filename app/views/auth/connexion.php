@@ -1,14 +1,6 @@
 <?php $titrePage = 'Connexion'; include __DIR__ . '/../partiels/entete.php'; ?>
 <h1>Connexion</h1>
 
-<?php if ($flash): ?>
-    <p role="status"><?= htmlspecialchars($flash) ?></p>
-<?php endif; ?>
-
-<?php if ($erreur): ?>
-    <p role="alert"><?= htmlspecialchars($erreur) ?></p>
-<?php endif; ?>
-
 <form method="post" action="<?= $base ?>/connexion" novalidate>
     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
 
