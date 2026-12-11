@@ -1,0 +1,79 @@
+<?php
+$e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
+$titrePage = 'Nouvelle commande';
+include __DIR__ . '/../partiels/entete.php';
+$old = $old ?? [];
+$errors = $errors ?? [];
+$clients = $clients ?? [];
+$produits = $produits ?? [];
+$base = $base ?? '';
+?>
+<p><a class="button button-secondary button-small" href="<?= $e($base) ?>/commandes">&larr; Retour aux commandes</a></p>
+
+<div class="order-heading">
+    <p class="eyebrow">Ventes</p>
+    <h1>Nouvelle commande</h1>
+    <p class="muted-copy">Choisissez un client, puis indiquez les produits et quantités.</p>
+</div>
+
+<?php if (!empty($errors['general'])): ?>
+    <p class="form-error" role="alert"><?= $e($errors['general']) ?></p>
+<?php endif; ?>
+
+<form class="order-form" method="post" action="<?= $e($base) ?>/commandes">
+    <?php if (isset($csrf)): ?><input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><?php endif; ?>
+
+    <section class="order-section" aria-labelledby="client-heading">
+        <div class="section-title">
+            <span class="step-number" aria-hidden="true">1</span>
+            <div><h2 id="client-heading">Client</h2><p>Sélectionnez le client associé à cette commande.</p></div>
+        </div>
+        <label for="client_id">Client <span aria-hidden="true">*</span></label>
+        <select id="client_id" name="client_id" required aria-describedby="client-error">
+            <option value="">Choisir un client</option>
+            <?php foreach ($clients as $client): ?>
+                <option value="<?= (int) $client['id'] ?>" <?= (string) ($old['client_id'] ?? '') === (string) $client['id'] ? 'selected' : '' ?>>
+                    <?= $e($client['nom']) ?><?= !empty($client['telephone']) ? ' · ' . $e($client['telephone']) : '' ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <?php if (isset($errors['client_id'])): ?><small class="erreur-champ" id="client-error" role="alert"><?= $e($errors['client_id']) ?></small><?php endif; ?>
+    </section>
+
+    <section class="order-section" aria-labelledby="items-heading">
+        <div class="section-title">
+            <span class="step-number" aria-hidden="true">2</span>
+            <div><h2 id="items-heading">Produits</h2><p>Les prix affichés sont indicatifs ; le total est calculé côté serveur.</p></div>
+        </div>
+        <?php if (!$produits): ?>
+            <p class="empty-state">Aucun produit disponible pour le moment.</p>
+        <?php else: ?>
+            <div class="order-product-list">
+                <?php foreach ($produits as $produit): ?>
+                    <?php $produitId = (string) $produit['id']; $quantite = $old['quantites'][$produitId] ?? ''; ?>
+                    <div class="order-product-row">
+                        <div class="product-description">
+                            <strong><?= $e($produit['nom']) ?></strong>
+                            <?php if (!empty($produit['categorie'])): ?><span><?= $e($produit['categorie']) ?></span><?php endif; ?>
+                        </div>
+                        <div class="product-price"><?= number_format((int) $produit['prix'], 0, ',', ' ') ?> Ar</div>
+                        <div class="quantity-field">
+                            <label for="quantite-<?= (int) $produit['id'] ?>">Quantité</label>
+                            <input id="quantite-<?= (int) $produit['id'] ?>" type="number" name="quantites[<?= (int) $produit['id'] ?>]" min="0" step="1" value="<?= $e($quantite) ?>" inputmode="numeric">
+                            <?php if (isset($errors['quantites'][$produitId])): ?><small class="erreur-champ" role="alert"><?= $e($errors['quantites'][$produitId]) ?></small><?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <?php if (isset($errors['quantites']) && !is_array($errors['quantites'])): ?><small class="erreur-champ" role="alert"><?= $e($errors['quantites']) ?></small><?php endif; ?>
+        <?php endif; ?>
+    </section>
+
+    <?php if (isset($errors['produits'])): ?><p class="form-error" role="alert"><?= $e($errors['produits']) ?></p><?php endif; ?>
+
+    <div class="form-actions">
+        <button type="submit" <?= !$produits ? 'disabled' : '' ?>>Créer la commande</button>
+        <a class="button button-secondary" href="<?= $e($base) ?>/commandes">Annuler</a>
+    </div>
+</form>
+<?php include __DIR__ . '/../partiels/pied.php'; ?>

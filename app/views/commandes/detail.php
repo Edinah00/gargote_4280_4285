@@ -1,0 +1,75 @@
+<?php
+$e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
+$titrePage = 'Détail de la commande';
+include __DIR__ . '/../partiels/entete.php';
+$base = $base ?? '';
+$lignes = $lignes ?? ($commande['lignes'] ?? []);
+$statuts = [
+    'en_cours' => 'En cours',
+    'servie' => 'Servie',
+    'payee' => 'Payée',
+    'annulee' => 'Annulée',
+];
+$statut = (string) ($commande['statut'] ?? '');
+?>
+<p><a class="button button-secondary button-small" href="<?= $e($base) ?>/commandes">&larr; Retour aux commandes</a></p>
+
+<div class="order-detail-heading">
+    <div>
+        <p class="eyebrow">Détail de vente</p>
+        <h1>Commande #<?= (int) ($commande['id'] ?? 0) ?></h1>
+        <p class="muted-copy">Passée le <?= $e($commande['commande_le'] ?? 'Date inconnue') ?></p>
+    </div>
+    <span class="order-status status-<?= $e($statut) ?>"><?= $e($statuts[$statut] ?? $statut ?: 'Statut inconnu') ?></span>
+</div>
+
+<div class="order-info-grid">
+    <section class="info-card" aria-labelledby="customer-info-heading">
+        <h2 id="customer-info-heading">Client</h2>
+        <?php if (!empty($commande['client'])): ?>
+            <p class="info-primary"><?= $e($commande['client']['nom'] ?? '') ?></p>
+            <?php if (!empty($commande['client']['telephone'])): ?><p><?= $e($commande['client']['telephone']) ?></p><?php endif; ?>
+            <?php if (!empty($commande['client']['email'])): ?><p><?= $e($commande['client']['email']) ?></p><?php endif; ?>
+            <?php if (!empty($commande['client']['id'])): ?><a href="<?= $e($base) ?>/clients/<?= (int) $commande['client']['id'] ?>">Voir la fiche client</a><?php endif; ?>
+        <?php else: ?>
+            <p class="muted-copy"><?= $e($commande['client_nom'] ?? 'Informations client indisponibles') ?></p>
+        <?php endif; ?>
+    </section>
+    <section class="info-card" aria-labelledby="seller-info-heading">
+        <h2 id="seller-info-heading">Enregistrée par</h2>
+        <p class="info-primary"><?= $e($commande['utilisateur']['nom'] ?? $commande['utilisateur']['nom_utilisateur'] ?? $commande['utilisateur_nom'] ?? 'Utilisateur inconnu') ?></p>
+    </section>
+</div>
+
+<section class="order-lines-section" aria-labelledby="lines-heading">
+    <h2 id="lines-heading">Articles commandés</h2>
+    <?php if (!$lignes): ?>
+        <p class="empty-state">Cette commande ne contient aucune ligne.</p>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table class="order-lines-table">
+                <thead><tr><th scope="col">Produit</th><th scope="col">Prix unitaire</th><th scope="col">Quantité</th><th scope="col">Sous-total</th></tr></thead>
+                <tbody>
+                <?php foreach ($lignes as $ligne): ?>
+                    <?php
+                    $nomProduit = $ligne['produit']['nom'] ?? $ligne['produit_nom'] ?? 'Produit inconnu';
+                    $prixUnitaire = (int) ($ligne['prix_unitaire'] ?? $ligne['prix'] ?? 0);
+                    $quantite = (int) ($ligne['quantite'] ?? 0);
+                    ?>
+                    <tr>
+                        <td>
+                            <strong><?= $e($nomProduit) ?></strong>
+                            <?php if (!empty($ligne['produit']['categorie'])): ?><small class="table-detail"><?= $e($ligne['produit']['categorie']) ?></small><?php endif; ?>
+                        </td>
+                        <td><?= number_format($prixUnitaire, 0, ',', ' ') ?> Ar</td>
+                        <td><?= $quantite ?></td>
+                        <td><?= number_format($prixUnitaire * $quantite, 0, ',', ' ') ?> Ar</td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+                <tfoot><tr><th colspan="3" scope="row">Total de la commande</th><td><?= number_format((int) ($commande['total'] ?? 0), 0, ',', ' ') ?> Ar</td></tr></tfoot>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+<?php include __DIR__ . '/../partiels/pied.php'; ?>
