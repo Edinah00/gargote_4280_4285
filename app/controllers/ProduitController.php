@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../repositories/ProduitRepository.php';
 require_once __DIR__ . '/../repositories/CategorieRepository.php';
 require_once __DIR__ . '/../services/Validator.php';
+require_once __DIR__ . '/../services/JournalActions.php';
+require_once __DIR__ . '/../services/Idempotence.php';
 
 class ProduitController
 {
@@ -23,9 +25,10 @@ class ProduitController
             $categorieId = null;
         }
         $disponible = liste_choix('disponible', ['0', '1']);
+        $stockBas = liste_choix('stock_bas', ['1']);
         $tri = liste_choix('tri', ['nom', 'prix', 'stock', 'categorie'], 'nom');
         $ordre = liste_choix('ordre', ['asc', 'desc'], 'asc');
-        $criteres = ['q' => $recherche, 'categorie_id' => $categorieId, 'disponible' => $disponible];
+        $criteres = ['q' => $recherche, 'categorie_id' => $categorieId, 'disponible' => $disponible, 'stock_bas' => $stockBas];
         $triCriteres = $criteres + ['tri' => $tri, 'ordre' => $ordre];
         $total = $this->produits->compter($criteres);
         $nbPages = max(1, (int) ceil($total / self::PAR_PAGE));
@@ -44,7 +47,7 @@ class ProduitController
             'tri' => $tri,
             'ordre' => $ordre,
             'criteres' => $triCriteres,
-            'filtresActifs' => $recherche !== '' || $categorieId !== null || $disponible !== '',
+            'filtresActifs' => $recherche !== '' || $categorieId !== null || $disponible !== '' || $stockBas !== '',
             'base' => $this->base(),
             'peutModifier' => $this->estGestionnaire(),
             'peutVoirCorbeille' => mb_strtolower(trim((string) ($_SESSION['utilisateur']['role'] ?? ''))) === 'administrateur',
@@ -79,6 +82,11 @@ class ProduitController
     {
         $donnees = $this->donneesFormulaire();
         $this->verifierCsrf($donnees['csrf']);
+        if (!Idempotence::reserver($donnees['idempotence'], 'produit_creer')) {
+            $_SESSION['flash'] = 'Cette demande a déjà été traitée. Vérifiez le catalogue.';
+            Flight::redirect('/produits');
+            return;
+        }
         $resultat = Validator::validerProduit($donnees, $this->categories);
 
         if ($resultat['errors']) {
@@ -143,6 +151,7 @@ class ProduitController
         $this->verifierCsrf($this->jetonCsrfRequete());
         try {
             $this->produits->supprimerLogiquement($id);
+            JournalActions::enregistrer('produit_supprime_logiquement', 'produit', $id);
         } catch (Throwable $e) {
             $_SESSION['erreur'] = 'Impossible de supprimer le produit.';
             Flight::redirect('/produits');
@@ -157,6 +166,7 @@ class ProduitController
         Flight::render('produits/supprimes', [
             'produits' => $this->produits->supprimes(),
             'base' => $this->base(),
+            'csrf' => $this->csrf(),
         ]);
     }
 
@@ -193,6 +203,7 @@ class ProduitController
                 Flight::redirect('/produits/supprimes');
                 return;
             }
+            JournalActions::enregistrer('produit_supprime_definitivement', 'produit', $id);
         } catch (Throwable $e) {
             $lignes = $this->produits->compterLignesLiees($id);
             $_SESSION['erreur'] = $lignes > 0
@@ -203,6 +214,20 @@ class ProduitController
         }
 
         $_SESSION['flash'] = 'Produit supprimé définitivement.';
+        Flight::redirect('/produits/supprimes');
+    }
+
+    public function restaurer(string $id): void
+    {
+        $id = (int) $id;
+        $this->verifierCsrf($this->jetonCsrfRequete());
+        $this->trouverSupprimeOu404($id);
+        if ($this->produits->restaurer($id)) {
+            JournalActions::enregistrer('produit_restaure', 'produit', $id);
+            $_SESSION['flash'] = 'Produit restauré. Les lignes des anciennes commandes restent inchangées.';
+        } else {
+            $_SESSION['erreur'] = 'Impossible de restaurer ce produit.';
+        }
         Flight::redirect('/produits/supprimes');
     }
 
@@ -219,13 +244,14 @@ class ProduitController
             'csrf' => $_SESSION['csrf'],
             'base' => $this->base(),
             'id' => $id,
+            'idempotence' => $id === null ? Idempotence::nouveau() : '',
         ]);
     }
 
     private function donneesFormulaire(): array
     {
         $data = Flight::request()->data;
-        $champs = ['nom', 'prix', 'stock', 'categorie_id', 'disponible', 'csrf'];
+        $champs = ['nom', 'prix', 'stock', 'categorie_id', 'disponible', 'csrf', 'idempotence'];
         $donnees = [];
         foreach ($champs as $champ) {
             $valeur = $data->$champ ?? '';

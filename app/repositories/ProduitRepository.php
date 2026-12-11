@@ -58,6 +58,9 @@ class ProduitRepository
             $conditions[] = 'p.disponible = :disponible';
             $parametres[':disponible'] = (int) $criteres['disponible'];
         }
+        if (!empty($criteres['stock_bas'])) {
+            $conditions[] = "p.stock <= CAST((SELECT valeur FROM parametre_application WHERE cle = 'seuil_stock_bas') AS INTEGER)";
+        }
         return [$conditions, $parametres];
     }
 
@@ -159,6 +162,13 @@ class ProduitRepository
              WHERE id = :id AND supprime_le IS NOT NULL
                AND NOT EXISTS (SELECT 1 FROM ligne_commande WHERE ligne_commande.produit_id = produit.id)'
         );
+        $stmt->execute([':id' => $id]);
+        return $stmt->rowCount() === 1;
+    }
+
+    public function restaurer(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE produit SET supprime_le = NULL WHERE id = :id AND supprime_le IS NOT NULL');
         $stmt->execute([':id' => $id]);
         return $stmt->rowCount() === 1;
     }

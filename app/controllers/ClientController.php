@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../repositories/ClientRepository.php';
+require_once __DIR__ . '/../services/JournalActions.php';
+require_once __DIR__ . '/../services/Idempotence.php';
 
 class ClientController
 {
@@ -20,6 +22,13 @@ class ClientController
     public function creer(): void
     {
         $this->verifierCsrf();
+        $dataRequete = Flight::request()->data;
+        $jeton = is_scalar($dataRequete->idempotence ?? null) ? (string) $dataRequete->idempotence : '';
+        if (!Idempotence::reserver($jeton, 'client_creer')) {
+            $_SESSION['flash'] = 'Cette demande a déjà été traitée. Vérifiez la liste des clients.';
+            Flight::redirect('/clients');
+            return;
+        }
         $old = $this->saisie();
         $errors = $this->valider($old);
 
@@ -173,6 +182,7 @@ class ClientController
             'csrf'   => $this->csrf(),
             'base'   => $this->base(),
             'id'     => $id,
+            'idempotence' => $vue === 'clients/nouveau' ? Idempotence::nouveau() : '',
         ]);
     }
         // suppression
@@ -196,6 +206,7 @@ class ClientController
 
         try {
             $this->repo->supprimer($id);
+            JournalActions::enregistrer('client_supprime_logiquement', 'client', $id);
         } catch (Throwable $e) {
             $_SESSION['erreur'] = 'Impossible de supprimer le client.';
             Flight::redirect('/clients');
@@ -211,6 +222,7 @@ class ClientController
         Flight::render('clients/supprimes', [
             'clients' => $this->repo->supprimes(),
             'base' => $this->base(),
+            'csrf' => $this->csrf(),
         ]);
     }
 
@@ -247,6 +259,7 @@ class ClientController
                 Flight::redirect('/clients/supprimes');
                 return;
             }
+            JournalActions::enregistrer('client_supprime_definitivement', 'client', $id);
         } catch (Throwable $e) {
             $commandes = $this->repo->compterCommandesLiees($id);
             $_SESSION['erreur'] = $commandes > 0
@@ -257,6 +270,20 @@ class ClientController
         }
 
         $_SESSION['flash'] = 'Client supprimé définitivement.';
+        Flight::redirect('/clients/supprimes');
+    }
+
+    public function restaurer($id): void
+    {
+        $id = (int) $id;
+        $this->verifierCsrf();
+        $this->trouverSupprimeOu404($id);
+        if ($this->repo->restaurer($id)) {
+            JournalActions::enregistrer('client_restaure', 'client', $id);
+            $_SESSION['flash'] = 'Client restauré. Ses commandes associées restent inchangées.';
+        } else {
+            $_SESSION['erreur'] = 'Impossible de restaurer ce client.';
+        }
         Flight::redirect('/clients/supprimes');
     }
 

@@ -80,6 +80,9 @@ class CommandeRepository
             $conditions[] = 'c.statut = :statut';
             $parametres[':statut'] = $criteres['statut'];
         }
+        if (($criteres['en_retard'] ?? '') === '1') {
+            $conditions[] = "c.statut = 'en_cours' AND datetime(c.commande_le) <= datetime('now','localtime','-30 minutes')";
+        }
         if (!empty($criteres['date_debut'])) {
             $conditions[] = 'c.commande_le >= :date_debut';
             $parametres[':date_debut'] = $criteres['date_debut'];
@@ -143,6 +146,15 @@ class CommandeRepository
         return $lignes;
     }
 
+    public function historique(int $commandeId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT h.ancien_statut, h.nouveau_statut, h.cree_le, u.nom_utilisateur
+            FROM commande_historique h LEFT JOIN utilisateur u ON u.id = h.utilisateur_id
+            WHERE h.commande_id = :id ORDER BY h.cree_le, h.id');
+        $stmt->execute([':id' => $commandeId]);
+        return $stmt->fetchAll();
+    }
+
     public function clientsDisponibles(): array
     {
         $stmt = $this->pdo->prepare(
@@ -197,6 +209,8 @@ class CommandeRepository
             ]);
             $commandeId = (int) $this->pdo->lastInsertId();
             $this->insererLignes($commandeId, $lignes);
+            $historique = $this->pdo->prepare('INSERT INTO commande_historique (commande_id, ancien_statut, nouveau_statut, utilisateur_id, cree_le) VALUES (:id, :ancien, :nouveau, :utilisateur, :date)');
+            $historique->execute([':id' => $commandeId, ':ancien' => 'créée', ':nouveau' => 'en_cours', ':utilisateur' => $utilisateurId, ':date' => date('Y-m-d H:i:s')]);
             $this->pdo->commit();
             return $commandeId;
         } catch (Throwable $e) {
@@ -288,6 +302,13 @@ class CommandeRepository
             }
             $stmt = $this->pdo->prepare('UPDATE commande SET statut = :statut WHERE id = :id');
             $stmt->execute([':statut' => $nouveauStatut, ':id' => $commandeId]);
+            $historique = $this->pdo->prepare('INSERT INTO commande_historique (commande_id, ancien_statut, nouveau_statut, utilisateur_id, cree_le) VALUES (:id, :ancien, :nouveau, :utilisateur, :date)');
+            $historique->execute([
+                ':id' => $commandeId, ':ancien' => $ancienStatut, ':nouveau' => $nouveauStatut,
+                ':utilisateur' => (int) (($_SESSION['utilisateur']['id'] ?? 0) ?: 0), ':date' => date('Y-m-d H:i:s'),
+            ]);
+            require_once __DIR__ . '/../services/JournalActions.php';
+            JournalActions::enregistrer('statut_commande_modifie', 'commande', $commandeId, ['ancien' => $ancienStatut, 'nouveau' => $nouveauStatut]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) {

@@ -69,6 +69,29 @@ function liste_like(string $valeur): string
     return '%' . strtr($valeur, ['\\' => '\\\\', '%' => '\\%', '_' => '\\_']) . '%';
 }
 
+function tr(string $cle): string
+{
+    $langue = (string) ($_SESSION['langue'] ?? 'fr');
+    $traductions = [
+        'nav.clients' => 'Mpanjifa', 'nav.orders' => 'Baiko', 'nav.foods' => 'Sakafo',
+        'nav.dashboard' => 'Tabilao', 'nav.manage_foods' => 'Fitantanana sakafo',
+        'nav.users' => 'Mpampiasa', 'nav.journal' => 'Tantara', 'nav.profile' => 'Kaonty',
+        'nav.preferences' => 'Safidy', 'nav.logout' => 'Hivoaka', 'nav.login' => 'Hiditra',
+        'nav.register' => 'Hisoratra anarana', 'page.preferences' => 'Safidy',
+        'page.dashboard' => 'Tabilao',
+    ];
+    if ($langue === 'mg') return $traductions[$cle] ?? $cle;
+    $francais = [
+        'nav.clients' => 'Clients', 'nav.orders' => 'Commandes', 'nav.foods' => 'Voir les plats',
+        'nav.dashboard' => 'Tableau de bord', 'nav.manage_foods' => 'Gérer les plats',
+        'nav.users' => 'Utilisateurs', 'nav.journal' => 'Journal', 'nav.profile' => 'Mon profil',
+        'nav.preferences' => 'Préférences', 'nav.logout' => 'Se déconnecter',
+        'nav.login' => 'Se connecter', 'nav.register' => 'S’inscrire',
+        'page.preferences' => 'Préférences', 'page.dashboard' => 'Tableau de bord',
+    ];
+    return $francais[$cle] ?? $cle;
+}
+
 function formulaire_stocker_erreurs(string $cle, array $old, array $errors): void
 {
     $_SESSION['_formulaires'][$cle] = ['old' => $old, 'errors' => $errors];

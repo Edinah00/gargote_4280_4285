@@ -20,13 +20,14 @@ class CommandeController
         $statut = liste_choix('statut', ['en_cours', 'servie', 'payee', 'annulee']);
         $dateDebut = liste_date('date_debut');
         $dateFin = liste_date('date_fin');
+        $enRetard = liste_choix('en_retard', ['1']);
         if ($dateDebut !== '' && $dateFin !== '' && $dateDebut > $dateFin) {
             $dateDebut = '';
             $dateFin = '';
         }
         $tri = liste_choix('tri', ['numero', 'date', 'client', 'statut', 'total'], 'date');
         $ordre = liste_choix('ordre', ['asc', 'desc'], 'desc');
-        $filtres = ['q' => $recherche, 'statut' => $statut, 'date_debut' => $dateDebut, 'date_fin' => $dateFin];
+        $filtres = ['q' => $recherche, 'statut' => $statut, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'en_retard' => $enRetard];
         $criteres = $filtres + ['tri' => $tri, 'ordre' => $ordre];
         $total = $this->repo->compter($utilisateurId, $filtres);
         $nbPages = max(1, (int) ceil($total / self::PAR_PAGE));
@@ -42,7 +43,7 @@ class CommandeController
             'peutCreer' => in_array($role, ['utilisateur', 'gestionnaire'], true),
             'criteres' => $criteres,
             'recherche' => $recherche,
-            'filtresActifs' => $recherche !== '' || $statut !== '' || $dateDebut !== '' || $dateFin !== '',
+            'filtresActifs' => $recherche !== '' || $statut !== '' || $dateDebut !== '' || $dateFin !== '' || $enRetard !== '',
         ]);
     }
 
@@ -96,6 +97,7 @@ class CommandeController
         Flight::render('commandes/detail', [
             'commande' => $commande,
             'lignes' => $this->repo->lignes((int) $id),
+            'historique' => $this->repo->historique((int) $id),
             'base' => $this->base(),
             'csrf' => $_SESSION['csrf'] ?? '',
             'peutModifier' => $peutModifier,

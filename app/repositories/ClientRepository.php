@@ -94,5 +94,12 @@ class ClientRepository
         $st->execute([':id' => $id]);
         return $st->rowCount() === 1;
     }
+
+    public function restaurer(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE client SET supprime_le = NULL WHERE id = :id AND supprime_le IS NOT NULL');
+        $stmt->execute([':id' => $id]);
+        return $stmt->rowCount() === 1;
+    }
     
 }
