@@ -13,16 +13,19 @@ class Autorisation
         return [
             // public
             ['GET',  '#^/$#',                          null],
-            ['*',    '#^/(connexion|inscription)$#',   null],
-            ['POST', '#^/(mot-de-passe-oublie|reinitialiser(/.*)?)$#', null],
+            ['*',    '#^/(connexion|inscription|mot-de-passe-oublie)$#', null],
+            ['*',    '#^/reinitialiser/[a-f0-9]{64}$#', null],
+            ['GET',  '#^/email-verification/[a-f0-9]{64}$#', null],
 
             // tout connecté
-            ['*',    '#^/(deconnexion|profil)$#',      []],
+            ['*',    '#^/(deconnexion|profil|preferences|email-verification)$#', []],
+            ['POST', '#^/email-verification/renvoyer$#', []],
 
             // clients : lecture pour tout compte, écriture U/G, suppression G
             ['GET',  '#^/clients/supprimes$#',                 [$A]],
             ['GET',  '#^/clients/\d+/supprimer-definitivement$#', [$A]],
             ['POST', '#^/clients/\d+/supprimer-definitivement$#', [$A]],
+            ['POST', '#^/clients/\d+/restaurer$#', [$A]],
             ['GET',  '#^/clients(?:/\d+)?$#',          [$U, $G, $A]],
             ['GET',  '#^/clients/(?:nouveau|\d+/modifier)$#', [$U, $G]],
             ['POST', '#^/clients$#',                   [$U, $G]],
@@ -34,6 +37,7 @@ class Autorisation
             ['GET',  '#^/produits/supprimes$#',                 [$A]],
             ['GET',  '#^/produits/\d+/supprimer-definitivement$#', [$A]],
             ['POST', '#^/produits/\d+/supprimer-definitivement$#', [$A]],
+            ['POST', '#^/produits/\d+/restaurer$#', [$A]],
             ['GET',  '#^/produits/\d+/supprimer$#',             [$G]],
             ['POST', '#^/produits/\d+/supprimer$#',             [$G]],
             ['GET',  '#^/produits(?:/\d+)?$#',            [$U, $G, $A]],
@@ -59,6 +63,7 @@ class Autorisation
             ['GET',  '#^/tableau-de-bord$#',           [$G, $A]],
             ['*',    '#^/corbeille(/.*)?$#',           [$G, $A]],
             ['*',    '#^/journal$#',                   [$A]],
+            ['*',    '#^/admin/journal$#',             [$A]],
 
             // comptes
             ['*',    '#^/utilisateurs(/.*)?$#',        [$A]],
@@ -104,6 +109,22 @@ class Autorisation
         $role = mb_strtolower(trim((string) ($user['role'] ?? '')));
         if ($roles !== [] && !in_array($role, $roles, true)) {
             self::refuser('Votre rôle ne permet pas d’effectuer cette action.');
+        }
+
+        $verifEmail = Flight::db()->prepare('SELECT email_verifie_le FROM utilisateur WHERE id = :id');
+        $verifEmail->execute([':id' => (int) ($user['id'] ?? 0)]);
+        $emailVerifie = (bool) $verifEmail->fetchColumn();
+        $_SESSION['utilisateur']['email_verifie'] = $emailVerifie;
+        $user['email_verifie'] = $emailVerifie;
+
+        if (!$emailVerifie) {
+            $routesAutorisees = preg_match('#^/(email-verification(?:/renvoyer)?|deconnexion)$#', $chemin)
+                || ($methode === 'GET' && preg_match('#^/email-verification/[a-f0-9]{64}$#', $chemin));
+            if (!$routesAutorisees) {
+                $_SESSION['flash'] = 'Vérifiez votre adresse e-mail pour activer votre compte.';
+                Flight::redirect('/email-verification');
+                exit;
+            }
         }
     }
 

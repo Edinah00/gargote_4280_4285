@@ -8,12 +8,16 @@ require_once __DIR__ . '/controllers/CommandeController.php';
 require_once __DIR__ . '/controllers/TableauBordController.php';
 require_once __DIR__ . '/controllers/ProfilController.php';
 require_once __DIR__ . '/controllers/UtilisateurAdminController.php';
+require_once __DIR__ . '/controllers/SecuriteCompteController.php';
+require_once __DIR__ . '/controllers/PreferencesController.php';
+require_once __DIR__ . '/controllers/JournalController.php';
 
 // Routes de lecture (Mpiaro)
 Flight::route('GET /clients', [new ClientLectureController(), 'liste']);
 Flight::route('GET /clients/supprimes', [new ClientController(), 'listeSupprimes']);
 Flight::route('GET /clients/@id:[0-9]+/supprimer-definitivement', [new ClientController(), 'confirmerSuppressionDefinitive']);
 Flight::route('POST /clients/@id:[0-9]+/supprimer-definitivement', [new ClientController(), 'supprimerDefinitivement']);
+Flight::route('POST /clients/@id:[0-9]+/restaurer', [new ClientController(), 'restaurer']);
 // avant la route /clients/@id de Mpiaro
 Flight::route('GET /clients/nouveau', [new ClientController(), 'nouveau']);
 Flight::route('POST /clients', [new ClientController(), 'creer']);
@@ -32,6 +36,7 @@ Flight::route('GET /produits/@id:[0-9]+/supprimer', [new ProduitController(), 'c
 Flight::route('POST /produits/@id:[0-9]+/supprimer', [new ProduitController(), 'supprimer']);
 Flight::route('GET /produits/@id:[0-9]+/supprimer-definitivement', [new ProduitController(), 'confirmerSuppressionDefinitive']);
 Flight::route('POST /produits/@id:[0-9]+/supprimer-definitivement', [new ProduitController(), 'supprimerDefinitivement']);
+Flight::route('POST /produits/@id:[0-9]+/restaurer', [new ProduitController(), 'restaurer']);
 Flight::route('GET /produits/@id:[0-9]+/modifier', [new ProduitController(), 'modifier']);
 Flight::route('POST /produits/@id:[0-9]+', [new ProduitController(), 'mettreAJour']);
 Flight::route('GET /produits/@id:[0-9]+', [new ProduitController(), 'detail']);
@@ -54,6 +59,18 @@ Flight::route('POST /profil', [new ProfilController(), 'enregistrer']);
 Flight::route('GET /utilisateurs', [new UtilisateurAdminController(), 'liste']);
 Flight::route('GET /utilisateurs/@id:[0-9]+/modifier', [new UtilisateurAdminController(), 'modifier']);
 Flight::route('POST /utilisateurs/@id:[0-9]+', [new UtilisateurAdminController(), 'enregistrer']);
+
+Flight::route('GET /mot-de-passe-oublie', [new SecuriteCompteController(), 'formulaireOubli']);
+Flight::route('POST /mot-de-passe-oublie', [new SecuriteCompteController(), 'demanderReinitialisation']);
+Flight::route('GET /reinitialiser/@jeton:[a-f0-9]+', [new SecuriteCompteController(), 'formulaireReinitialisation']);
+Flight::route('POST /reinitialiser/@jeton:[a-f0-9]+', [new SecuriteCompteController(), 'reinitialiser']);
+Flight::route('GET /email-verification', [new SecuriteCompteController(), 'pageVerification']);
+Flight::route('POST /email-verification/renvoyer', [new SecuriteCompteController(), 'renvoyerVerification']);
+Flight::route('GET /email-verification/@jeton:[a-f0-9]+', [new SecuriteCompteController(), 'verifierEmail']);
+Flight::route('GET /preferences', [new PreferencesController(), 'detail']);
+Flight::route('POST /preferences', [new PreferencesController(), 'enregistrer']);
+Flight::route('GET /journal', [new JournalController(), 'liste']);
+Flight::route('GET /admin/journal', [new JournalController(), 'liste']);
 
 // Inscription, connexion, déconnexion (Mpiaro)
 Flight::route('GET /inscription',  [new CompteController(), 'formulaireInscription']);

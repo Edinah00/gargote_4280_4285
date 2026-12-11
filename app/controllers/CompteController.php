@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
+require_once __DIR__ . '/../services/EmailSimule.php';
+require_once __DIR__ . '/../services/JournalActions.php';
 
 class CompteController
 {
@@ -51,7 +53,7 @@ class CompteController
         }
 
         try {
-            $this->repo->creer(
+            $utilisateurId = $this->repo->creer(
                 $old['nom_utilisateur'],
                 $old['email'],
                 password_hash($mdp, PASSWORD_BCRYPT),
@@ -64,7 +66,8 @@ class CompteController
             return;
         }
 
-        $_SESSION['flash'] = 'Compte créé. Vous pouvez vous connecter.';
+        $this->envoyerVerification($utilisateurId, $old['email']);
+        $_SESSION['flash'] = 'Compte créé. Consultez la boîte de démonstration pour vérifier votre adresse avant de vous connecter.';
         Flight::redirect('/connexion');
     }
 
@@ -139,6 +142,7 @@ class CompteController
             $errors['mot_de_passe'] = 'E-mail ou mot de passe incorrect.';
         }
         if ($errors) {
+            JournalActions::enregistrer('connexion_echouee', 'authentification');
             formulaire_stocker_erreurs('auth:connexion', ['email' => $email], $errors);
             Flight::redirect('/connexion');
             return;
@@ -152,8 +156,17 @@ class CompteController
         $ok   = password_verify($mdp, $hash);
 
         if ($utilisateur === null || !$ok) {
+            JournalActions::enregistrer('connexion_echouee', 'authentification');
             formulaire_stocker_erreurs('auth:connexion', ['email' => $email], ['mot_de_passe' => 'E-mail ou mot de passe incorrect.']);
             Flight::redirect('/connexion');
+            return;
+        }
+
+        if (empty($utilisateur['email_verifie_le'])) {
+            session_regenerate_id(true);
+            $_SESSION['utilisateur'] = ['id' => (int) $utilisateur['id'], 'nom' => $utilisateur['nom_utilisateur'], 'role' => $utilisateur['role'], 'email_verifie' => false];
+            $_SESSION['flash'] = 'Vérifiez votre adresse e-mail avant d’utiliser l’application.';
+            Flight::redirect('/email-verification');
             return;
         }
 
@@ -164,7 +177,13 @@ class CompteController
             'id'  => (int) $utilisateur['id'],
             'nom' => $utilisateur['nom_utilisateur'],
             'role' => $utilisateur['role'],
+            'email_verifie' => true,
         ];
+        $preferences = $this->repo->preference((int) $utilisateur['id']);
+        $_SESSION['langue'] = $preferences['langue'];
+        $_SESSION['notifications'] = (int) $preferences['notifications'];
+
+        JournalActions::enregistrer('connexion_reussie', 'utilisateur', (int) $utilisateur['id']);
 
         $_SESSION['flash'] = 'Bienvenue ' . $utilisateur['nom_utilisateur'] . '.';
         Flight::redirect('/clients');
@@ -186,6 +205,18 @@ class CompteController
     private function chaine($valeur): string
     {
         return is_scalar($valeur) ? (string) $valeur : '';
+    }
+
+    private function envoyerVerification(int $utilisateurId, string $email): void
+    {
+        $jeton = bin2hex(random_bytes(32));
+        $this->repo->enregistrerJeton('jeton_verification_email', $utilisateurId, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $email);
+        EmailSimule::envoyer($email, 'Vérifiez votre adresse e-mail', $this->base() . '/email-verification/' . $jeton);
+    }
+
+    private function base(): string
+    {
+        return rtrim((string) Flight::request()->base, '/');
     }
 
         // POST /deconnexion
