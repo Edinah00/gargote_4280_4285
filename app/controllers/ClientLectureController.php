@@ -15,6 +15,7 @@ class ClientLectureController
     // GET /clients?page=2
     public function liste(): void
     {
+        $role = mb_strtolower(trim((string) ($_SESSION['utilisateur']['role'] ?? '')));
         $recherche = liste_texte('q');
         $tri = liste_choix('tri', ['nom', 'date'], 'nom');
         $ordre = liste_choix('ordre', ['asc', 'desc'], 'asc');
@@ -35,11 +36,15 @@ class ClientLectureController
             'recherche' => $recherche,
             'criteres' => $criteres,
             'filtresActifs' => $recherche !== '',
+            'peutModifier' => in_array($role, ['utilisateur', 'gestionnaire'], true),
+            'peutSupprimer' => $role === 'gestionnaire',
+            'peutVoirCorbeille' => $role === 'administrateur',
         ]);
     }
     // GET /clients/@id
     public function detail(string $id): void
     {
+        $role = mb_strtolower(trim((string) ($_SESSION['utilisateur']['role'] ?? '')));
         $client = $this->repo->trouver((int) $id);
 
         if ($client === null) {
@@ -51,6 +56,7 @@ class ClientLectureController
             'client'    => $client,
             'commandes' => $this->repo->commandesDuClient((int) $id),
             'base'      => rtrim(Flight::request()->base, '/'),
+            'peutSupprimer' => $role === 'gestionnaire',
         ]);
     }
 }

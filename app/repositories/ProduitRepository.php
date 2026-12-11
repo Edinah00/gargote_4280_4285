@@ -107,6 +107,62 @@ class ProduitRepository
         ]);
     }
 
+    public function supprimerLogiquement(int $id): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE produit SET supprime_le = :supprime_le WHERE id = :id AND supprime_le IS NULL'
+        );
+        $stmt->execute([':supprime_le' => date('Y-m-d H:i:s'), ':id' => $id]);
+    }
+
+    public function supprimes(): array
+    {
+        $stmt = $this->pdo->query(
+            'SELECT p.id, p.nom, p.prix, p.stock, p.disponible, p.supprime_le, c.nom AS categorie,
+                    COUNT(lc.id) AS lignes_liees
+             FROM produit p
+             INNER JOIN categorie c ON c.id = p.categorie_id
+             LEFT JOIN ligne_commande lc ON lc.produit_id = p.id
+             WHERE p.supprime_le IS NOT NULL
+             GROUP BY p.id
+             ORDER BY p.supprime_le DESC, p.id DESC'
+        );
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function trouverSupprime(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT p.id, p.nom, p.prix, p.stock, p.disponible, p.supprime_le, c.nom AS categorie,
+                    COUNT(lc.id) AS lignes_liees
+             FROM produit p
+             INNER JOIN categorie c ON c.id = p.categorie_id
+             LEFT JOIN ligne_commande lc ON lc.produit_id = p.id
+             WHERE p.id = :id AND p.supprime_le IS NOT NULL
+             GROUP BY p.id'
+        );
+        $stmt->execute([':id' => $id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function compterLignesLiees(int $id): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM ligne_commande WHERE produit_id = :id');
+        $stmt->execute([':id' => $id]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function supprimerDefinitivement(int $id): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'DELETE FROM produit
+             WHERE id = :id AND supprime_le IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM ligne_commande WHERE ligne_commande.produit_id = produit.id)'
+        );
+        $stmt->execute([':id' => $id]);
+        return $stmt->rowCount() === 1;
+    }
+
     public function categories(): array
     {
         return (new CategorieRepository())->liste();

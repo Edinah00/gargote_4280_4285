@@ -11,6 +11,7 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/produits', 
     <?php if ($peutModifier): ?>
         <a class="button" href="<?= htmlspecialchars($base) ?>/produits/nouveau">Nouveau produit</a>
     <?php endif; ?>
+    <?php if (!empty($peutVoirCorbeille)): ?><a class="button button-secondary" href="<?= htmlspecialchars($base) ?>/produits/supprimes">Produits supprimés</a><?php endif; ?>
 </div>
 
 <form class="filter-form" method="get" action="<?= htmlspecialchars($base) ?>/produits">
@@ -85,7 +86,7 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/produits', 
                     <td><?= number_format((int) $produit['prix'], 0, ',', ' ') ?> Ar</td>
                     <td><?= (int) $produit['stock'] ?></td>
                     <td><span class="availability <?= (int) $produit['disponible'] === 1 ? 'is-available' : 'is-unavailable' ?>"><?= (int) $produit['disponible'] === 1 ? 'Disponible' : 'Indisponible' ?></span></td>
-                    <?php if ($peutModifier): ?><td><a href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>/modifier">Modifier</a></td><?php endif; ?>
+                    <?php if ($peutModifier): ?><td><a href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>/modifier">Modifier</a> · <a href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>/supprimer">Supprimer</a></td><?php endif; ?>
                 </tr>
             <?php endforeach; ?>
             </tbody>

@@ -169,8 +169,9 @@ class CommandeRepository
             'SELECT p.id, p.nom, p.prix, p.stock, p.disponible, p.supprime_le,
                     cat.nom AS categorie
              FROM produit p LEFT JOIN categorie cat ON cat.id = p.categorie_id
-             WHERE (p.supprime_le IS NULL AND p.disponible = 1)
-                OR p.id IN (SELECT produit_id FROM ligne_commande WHERE commande_id = :commande_id)
+             WHERE p.supprime_le IS NULL
+               AND (p.disponible = 1
+                    OR p.id IN (SELECT produit_id FROM ligne_commande WHERE commande_id = :commande_id))
              ORDER BY p.nom'
         );
         $stmt->execute([':commande_id' => $commandeId]);

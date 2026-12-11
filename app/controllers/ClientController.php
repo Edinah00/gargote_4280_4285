@@ -174,9 +174,11 @@ class ClientController
         // suppression
     public function confirmerSuppression($id): void
     {
-        $client = $this->trouverOu404((int) $id);
+        $id = (int) $id;
+        $client = $this->trouverOu404($id);
         Flight::render('clients/supprimer', [
             'client' => $client,
+            'commandesLiees' => $this->repo->compterCommandesLiees($id),
             'csrf'   => $this->csrf(),
             'base'   => $this->base(),
         ]);
@@ -198,6 +200,75 @@ class ClientController
 
         $_SESSION['flash'] = 'Client supprimé.';
         Flight::redirect('/clients');
+    }
+
+    public function listeSupprimes(): void
+    {
+        Flight::render('clients/supprimes', [
+            'clients' => $this->repo->supprimes(),
+            'base' => $this->base(),
+        ]);
+    }
+
+    public function confirmerSuppressionDefinitive($id): void
+    {
+        $id = (int) $id;
+        $client = $this->trouverSupprimeOu404($id);
+        Flight::render('clients/supprimer-definitivement', [
+            'client' => $client,
+            'commandesLiees' => $this->repo->compterCommandesLiees($id),
+            'csrf' => $this->csrf(),
+            'base' => $this->base(),
+        ]);
+    }
+
+    public function supprimerDefinitivement($id): void
+    {
+        $id = (int) $id;
+        $this->verifierCsrf();
+        $this->trouverSupprimeOu404($id);
+        $commandes = $this->repo->compterCommandesLiees($id);
+        if ($commandes > 0) {
+            $_SESSION['erreur'] = $this->messageCommandesLiees($commandes);
+            Flight::redirect('/clients/supprimes');
+            return;
+        }
+
+        try {
+            if (!$this->repo->supprimerDefinitivement($id)) {
+                $commandes = $this->repo->compterCommandesLiees($id);
+                $_SESSION['erreur'] = $commandes > 0
+                    ? $this->messageCommandesLiees($commandes)
+                    : 'Impossible de supprimer définitivement ce client.';
+                Flight::redirect('/clients/supprimes');
+                return;
+            }
+        } catch (Throwable $e) {
+            $commandes = $this->repo->compterCommandesLiees($id);
+            $_SESSION['erreur'] = $commandes > 0
+                ? $this->messageCommandesLiees($commandes)
+                : 'Impossible de supprimer définitivement ce client.';
+            Flight::redirect('/clients/supprimes');
+            return;
+        }
+
+        $_SESSION['flash'] = 'Client supprimé définitivement.';
+        Flight::redirect('/clients/supprimes');
+    }
+
+    private function trouverSupprimeOu404(int $id): array
+    {
+        $client = $this->repo->trouverSupprime($id);
+        if ($client === null) {
+            Flight::notFound();
+            exit;
+        }
+        return $client;
+    }
+
+    private function messageCommandesLiees(int $nombre): string
+    {
+        return 'Impossible : ' . $nombre . ' commande' . ($nombre === 1 ? '' : 's') . ' ' . ($nombre === 1 ? 'utilise' : 'utilisent') . ' ce client';
     }
 
 }

@@ -5,6 +5,7 @@ $e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8
 $urlPage = static fn(int $numero): string => liste_url_page($base, '/clients', $criteres, $numero);
 ?>
 <h1>Clients</h1>
+<?php if (!empty($peutVoirCorbeille)): ?><p><a class="button button-secondary" href="<?= $e($base) ?>/clients/supprimes">Clients supprimés</a></p><?php endif; ?>
 
 <form class="filter-form" method="get" action="<?= $e($base) ?>/clients">
     <div class="filter-field filter-search"><label for="q">Rechercher un client</label><input type="search" id="q" name="q" data-recherche-auto value="<?= $e($recherche) ?>" placeholder="Nom, e-mail ou téléphone"></div>
@@ -13,7 +14,7 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/clients', $
     <div class="filter-actions"><button type="submit">Filtrer</button><a class="button button-secondary button-small" href="<?= liste_url($base, '/clients') ?>">Réinitialiser</a></div>
 </form>
 
-<p><a class="button" href="<?= $e($base) ?>/clients/nouveau">Nouveau client</a></p>
+<?php if (!empty($peutModifier)): ?><p><a class="button" href="<?= $e($base) ?>/clients/nouveau">Nouveau client</a></p><?php endif; ?>
 <p class="list-summary"><?= (int) $total ?> client(s) au total, page <?= (int) $page ?> sur <?= (int) $nbPages ?>.</p>
 <?php if (empty($clients)): ?>
     <?php if ($filtresActifs): ?><div class="empty-state"><h2>Aucun résultat pour ces critères</h2><p><a href="<?= liste_url($base, '/clients') ?>">Réinitialiser les critères</a></p></div>
@@ -29,7 +30,7 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/clients', $
     <tbody><?php foreach ($clients as $c): ?><tr>
         <td><a href="<?= $e($base) ?>/clients/<?= (int) $c['id'] ?>"><?= $e($c['nom']) ?></a></td>
         <td><?= $e($c['cree_le'] ?? '') ?></td><td><?= $e($c['email'] ?? '') ?></td><td><?= $e($c['telephone'] ?? '') ?></td>
-        <td><a href="<?= $e($base) ?>/clients/<?= (int) $c['id'] ?>/modifier">Modifier</a> · <a href="<?= $e($base) ?>/clients/<?= (int) $c['id'] ?>/supprimer">Supprimer</a></td>
+        <td><?php if (!empty($peutModifier)): ?><a href="<?= $e($base) ?>/clients/<?= (int) $c['id'] ?>/modifier">Modifier</a><?php endif; ?><?php if (!empty($peutModifier) && !empty($peutSupprimer)): ?> · <?php endif; ?><?php if (!empty($peutSupprimer)): ?><a href="<?= $e($base) ?>/clients/<?= (int) $c['id'] ?>/supprimer">Supprimer</a><?php endif; ?></td>
     </tr><?php endforeach; ?></tbody>
 </table></div>
 <?php endif; ?>

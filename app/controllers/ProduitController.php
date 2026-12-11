@@ -47,6 +47,7 @@ class ProduitController
             'filtresActifs' => $recherche !== '' || $categorieId !== null || $disponible !== '',
             'base' => $this->base(),
             'peutModifier' => $this->estGestionnaire(),
+            'peutVoirCorbeille' => mb_strtolower(trim((string) ($_SESSION['utilisateur']['role'] ?? ''))) === 'administrateur',
         ]);
     }
 
@@ -62,6 +63,7 @@ class ProduitController
             'produit' => $produit,
             'base' => $this->base(),
             'peutModifier' => $this->estGestionnaire(),
+            'peutVoirCorbeille' => mb_strtolower(trim((string) ($_SESSION['utilisateur']['role'] ?? ''))) === 'administrateur',
         ]);
     }
 
@@ -118,6 +120,88 @@ class ProduitController
         Flight::redirect('/produits');
     }
 
+    public function confirmerSuppression(string $id): void
+    {
+        $id = (int) $id;
+        $produit = $this->trouverOu404($id);
+        Flight::render('produits/supprimer', [
+            'produit' => $produit,
+            'lignesLiees' => $this->produits->compterLignesLiees($id),
+            'csrf' => $this->csrf(),
+            'base' => $this->base(),
+        ]);
+    }
+
+    public function supprimer(string $id): void
+    {
+        $id = (int) $id;
+        $this->trouverOu404($id);
+        $this->verifierCsrf($this->jetonCsrfRequete());
+        try {
+            $this->produits->supprimerLogiquement($id);
+        } catch (Throwable $e) {
+            $_SESSION['erreur'] = 'Impossible de supprimer le produit.';
+            Flight::redirect('/produits');
+            return;
+        }
+        $_SESSION['flash'] = 'Produit supprimé.';
+        Flight::redirect('/produits');
+    }
+
+    public function listeSupprimes(): void
+    {
+        Flight::render('produits/supprimes', [
+            'produits' => $this->produits->supprimes(),
+            'base' => $this->base(),
+        ]);
+    }
+
+    public function confirmerSuppressionDefinitive(string $id): void
+    {
+        $id = (int) $id;
+        $produit = $this->trouverSupprimeOu404($id);
+        Flight::render('produits/supprimer-definitivement', [
+            'produit' => $produit,
+            'lignesLiees' => $this->produits->compterLignesLiees($id),
+            'csrf' => $this->csrf(),
+            'base' => $this->base(),
+        ]);
+    }
+
+    public function supprimerDefinitivement(string $id): void
+    {
+        $id = (int) $id;
+        $this->verifierCsrf($this->jetonCsrfRequete());
+        $this->trouverSupprimeOu404($id);
+        $lignes = $this->produits->compterLignesLiees($id);
+        if ($lignes > 0) {
+            $_SESSION['erreur'] = $this->messageLignesLiees($lignes);
+            Flight::redirect('/produits/supprimes');
+            return;
+        }
+
+        try {
+            if (!$this->produits->supprimerDefinitivement($id)) {
+                $lignes = $this->produits->compterLignesLiees($id);
+                $_SESSION['erreur'] = $lignes > 0
+                    ? $this->messageLignesLiees($lignes)
+                    : 'Impossible de supprimer définitivement ce produit.';
+                Flight::redirect('/produits/supprimes');
+                return;
+            }
+        } catch (Throwable $e) {
+            $lignes = $this->produits->compterLignesLiees($id);
+            $_SESSION['erreur'] = $lignes > 0
+                ? $this->messageLignesLiees($lignes)
+                : 'Impossible de supprimer définitivement ce produit.';
+            Flight::redirect('/produits/supprimes');
+            return;
+        }
+
+        $_SESSION['flash'] = 'Produit supprimé définitivement.';
+        Flight::redirect('/produits/supprimes');
+    }
+
     private function afficherFormulaire(array $old, array $errors, string $titre, ?int $id = null): void
     {
         if (empty($_SESSION['csrf'])) {
@@ -152,6 +236,35 @@ class ProduitController
         if ($sessionJeton === '' || !hash_equals($sessionJeton, $jeton)) {
             Flight::halt(403, 'Requête invalide. Rechargez le formulaire.');
         }
+    }
+
+    private function csrf(): string
+    {
+        if (empty($_SESSION['csrf'])) {
+            $_SESSION['csrf'] = bin2hex(random_bytes(16));
+        }
+        return $_SESSION['csrf'];
+    }
+
+    private function jetonCsrfRequete(): string
+    {
+        $valeur = Flight::request()->data->csrf ?? '';
+        return is_scalar($valeur) ? (string) $valeur : '';
+    }
+
+    private function trouverSupprimeOu404(int $id): array
+    {
+        $produit = $this->produits->trouverSupprime($id);
+        if ($produit === null) {
+            Flight::notFound();
+            exit;
+        }
+        return $produit;
+    }
+
+    private function messageLignesLiees(int $nombre): string
+    {
+        return 'Impossible : ' . $nombre . ' ligne' . ($nombre === 1 ? '' : 's') . ' de commande ' . ($nombre === 1 ? 'utilise' : 'utilisent') . ' ce produit';
     }
 
     private function trouverOu404(int $id): array

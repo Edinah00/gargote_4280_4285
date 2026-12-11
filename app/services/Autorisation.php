@@ -20,13 +20,22 @@ class Autorisation
             ['*',    '#^/(deconnexion|profil)$#',      []],
 
             // clients : lecture pour tout compte, écriture U/G, suppression G
+            ['GET',  '#^/clients/supprimes$#',                 [$A]],
+            ['GET',  '#^/clients/\d+/supprimer-definitivement$#', [$A]],
+            ['POST', '#^/clients/\d+/supprimer-definitivement$#', [$A]],
             ['GET',  '#^/clients(?:/\d+)?$#',          [$U, $G, $A]],
             ['GET',  '#^/clients/(?:nouveau|\d+/modifier)$#', [$U, $G]],
             ['POST', '#^/clients$#',                   [$U, $G]],
             ['POST', '#^/clients/\d+$#',               [$U, $G]],
-            ['*',    '#^/clients/\d+/supprimer$#',     [$G]],
+            ['GET',  '#^/clients/\d+/supprimer$#',   [$G]],
+            ['POST', '#^/clients/\d+/supprimer$#',   [$G]],
 
             // produits : lecture pour tout compte, écriture réservée au Gestionnaire
+            ['GET',  '#^/produits/supprimes$#',                 [$A]],
+            ['GET',  '#^/produits/\d+/supprimer-definitivement$#', [$A]],
+            ['POST', '#^/produits/\d+/supprimer-definitivement$#', [$A]],
+            ['GET',  '#^/produits/\d+/supprimer$#',             [$G]],
+            ['POST', '#^/produits/\d+/supprimer$#',             [$G]],
             ['GET',  '#^/produits(?:/\d+)?$#',            [$U, $G, $A]],
             ['GET',  '#^/produits/nouveau$#',              [$G]],
             ['POST', '#^/produits$#',                      [$G]],

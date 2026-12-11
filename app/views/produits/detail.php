@@ -8,6 +8,7 @@
     </div>
     <?php if ($peutModifier): ?>
         <a class="button" href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>/modifier">Modifier</a>
+        <a class="button button-danger" href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>/supprimer">Supprimer</a>
     <?php endif; ?>
 </div>
 
