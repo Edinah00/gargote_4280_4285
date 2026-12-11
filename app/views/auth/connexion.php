@@ -23,4 +23,5 @@
 </form>
 
 <p>Pas encore de compte ? <a href="<?= $base ?>/inscription">S'inscrire</a></p>
+<p><a href="<?= $base ?>/mot-de-passe-oublie">Mot de passe oublié ?</a></p>
 <?php include __DIR__ . '/../partiels/pied.php'; ?>
