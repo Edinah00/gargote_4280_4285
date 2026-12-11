@@ -23,6 +23,35 @@ $statut = (string) ($commande['statut'] ?? '');
     <span class="order-status status-<?= $e($statut) ?>"><?= $e($statuts[$statut] ?? $statut ?: 'Statut inconnu') ?></span>
 </div>
 
+<?php if (!empty($peutModifier) || !empty($peutServir) || !empty($peutPayer) || !empty($peutAnnuler)): ?>
+    <div class="form-actions" aria-label="Actions sur la commande">
+        <?php if (!empty($peutModifier)): ?>
+            <a class="button button-secondary" href="<?= $e($base) ?>/commandes/<?= (int) $commande['id'] ?>/modifier">Modifier les quantités</a>
+        <?php endif; ?>
+        <?php if (!empty($peutServir)): ?>
+            <form method="post" action="<?= $e($base) ?>/commandes/<?= (int) $commande['id'] ?>/statut">
+                <input type="hidden" name="csrf" value="<?= $e($csrf ?? '') ?>">
+                <input type="hidden" name="statut" value="servie">
+                <button type="submit">Passer à servie</button>
+            </form>
+        <?php endif; ?>
+        <?php if (!empty($peutPayer)): ?>
+            <form method="post" action="<?= $e($base) ?>/commandes/<?= (int) $commande['id'] ?>/statut">
+                <input type="hidden" name="csrf" value="<?= $e($csrf ?? '') ?>">
+                <input type="hidden" name="statut" value="payee">
+                <button type="submit">Passer à payée</button>
+            </form>
+        <?php endif; ?>
+        <?php if (!empty($peutAnnuler)): ?>
+            <form method="post" action="<?= $e($base) ?>/commandes/<?= (int) $commande['id'] ?>/statut" onsubmit="return confirm('Annuler cette commande ?')">
+                <input type="hidden" name="csrf" value="<?= $e($csrf ?? '') ?>">
+                <input type="hidden" name="statut" value="annulee">
+                <button class="button-danger" type="submit">Annuler la commande</button>
+            </form>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
 <div class="order-info-grid">
     <section class="info-card" aria-labelledby="customer-info-heading">
         <h2 id="customer-info-heading">Client</h2>

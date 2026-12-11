@@ -1,0 +1,242 @@
+<?php
+require_once __DIR__ . '/../repositories/CommandeRepository.php';
+
+class CommandeController
+{
+    private const PAR_PAGE = 10;
+    private CommandeRepository $repo;
+
+    public function __construct()
+    {
+        $this->repo = new CommandeRepository();
+    }
+
+    public function liste(): void
+    {
+        $utilisateur = Autorisation::utilisateur();
+        $role = $this->role();
+        $utilisateurId = $role === 'utilisateur' ? (int) $utilisateur['id'] : null;
+        $total = $this->repo->compter($utilisateurId);
+        $nbPages = max(1, (int) ceil($total / self::PAR_PAGE));
+        $pageDemandee = filter_var(
+            Flight::request()->query->page ?? 1,
+            FILTER_VALIDATE_INT,
+            ['options' => ['default' => 1, 'min_range' => 1]]
+        );
+        $page = min((int) $pageDemandee, $nbPages);
+
+        Flight::render('commandes/liste', [
+            'commandes' => $this->repo->liste($page, self::PAR_PAGE, $utilisateurId),
+            'total' => $total,
+            'page' => $page,
+            'nbPages' => $nbPages,
+            'base' => $this->base(),
+            'peutCreer' => in_array($role, ['utilisateur', 'gestionnaire'], true),
+        ]);
+    }
+
+    public function nouveau(): void
+    {
+        $this->afficherCreation(
+            ['client_id' => '', 'quantites' => []],
+            []
+        );
+    }
+
+    public function creer(): void
+    {
+        $donnees = $this->donneesFormulaire();
+        $this->verifierCsrf($donnees['csrf']);
+        $old = ['client_id' => $donnees['client_id'], 'quantites' => $donnees['old_quantites']];
+        $clientId = filter_var($donnees['client_id'], FILTER_VALIDATE_INT);
+        if ($clientId === false || $clientId < 1) {
+            $this->afficherCreation($old, ['client_id' => 'Choisissez un client existant.']);
+            return;
+        }
+
+        try {
+            $utilisateur = Autorisation::utilisateur();
+            $this->repo->creer((int) $clientId, (int) $utilisateur['id'], $donnees['quantites']);
+            $_SESSION['flash'] = 'Commande créée.';
+            Flight::redirect('/commandes');
+        } catch (CommandeException $e) {
+            $this->afficherCreation($old, $e->erreurs());
+        }
+    }
+
+    public function detail(string $id): void
+    {
+        $commande = $this->commandeAccessible((int) $id);
+        $statut = $commande['statut'];
+        $role = $this->role();
+        $estProprietaire = (int) $commande['utilisateur_id'] === (int) (Autorisation::utilisateur()['id'] ?? 0);
+        $gestionnaire = $role === 'gestionnaire';
+        $peutServir = $statut === 'en_cours' && ($gestionnaire || ($role === 'utilisateur' && $estProprietaire));
+        $peutModifier = $peutServir && in_array($role, ['utilisateur', 'gestionnaire'], true);
+        $peutPayer = $gestionnaire && $statut === 'servie';
+        $peutAnnuler = $gestionnaire && in_array($statut, ['en_cours', 'servie'], true);
+        if ($peutServir || $peutPayer || $peutAnnuler) {
+            $this->csrf();
+        }
+
+        Flight::render('commandes/detail', [
+            'commande' => $commande,
+            'lignes' => $this->repo->lignes((int) $id),
+            'base' => $this->base(),
+            'csrf' => $_SESSION['csrf'] ?? '',
+            'peutModifier' => $peutModifier,
+            'peutServir' => $peutServir,
+            'peutPayer' => $peutPayer,
+            'peutAnnuler' => $peutAnnuler,
+        ]);
+    }
+
+    public function modifier(string $id): void
+    {
+        $commande = $this->commandeAccessible((int) $id);
+        if ($commande['statut'] !== 'en_cours') {
+            Autorisation::refuser('Cette commande n’est plus modifiable.');
+        }
+        $quantites = [];
+        foreach ($this->repo->lignes((int) $id) as $ligne) {
+            $quantites[(string) $ligne['produit_id']] = (string) $ligne['quantite'];
+        }
+        $this->afficherModification((int) $id, ['quantites' => $quantites], []);
+    }
+
+    public function mettreAJour(string $id): void
+    {
+        $id = (int) $id;
+        $commande = $this->commandeAccessible($id);
+        if ($commande['statut'] !== 'en_cours') {
+            Autorisation::refuser('Cette commande n’est plus modifiable.');
+        }
+        $donnees = $this->donneesFormulaire();
+        $this->verifierCsrf($donnees['csrf']);
+        $old = ['quantites' => $donnees['old_quantites']];
+        try {
+            $this->repo->modifier($id, $donnees['quantites']);
+            $_SESSION['flash'] = 'Commande modifiée.';
+            Flight::redirect('/commandes');
+        } catch (CommandeException $e) {
+            $this->afficherModification($id, $old, $e->erreurs());
+        }
+    }
+
+    public function changerStatut(string $id): void
+    {
+        $id = (int) $id;
+        $commande = $this->commandeAccessible($id);
+        $donnees = Flight::request()->data;
+        $csrf = is_scalar($donnees->csrf ?? null) ? (string) $donnees->csrf : '';
+        $this->verifierCsrf($csrf);
+        $nouveauStatut = is_scalar($donnees->statut ?? null) ? (string) $donnees->statut : '';
+        $role = $this->role();
+        Autorisation::verifierDroitTransitionCommande($nouveauStatut);
+
+        $ancienStatut = $commande['statut'];
+        if ($role === 'utilisateur' && $ancienStatut !== 'en_cours') {
+            $_SESSION['erreur'] = 'Seules vos commandes en cours peuvent passer au statut servie.';
+            Flight::redirect('/commandes/' . $id);
+            return;
+        }
+
+        try {
+            $this->repo->changerStatut($id, $nouveauStatut);
+            $_SESSION['flash'] = 'Statut de la commande mis à jour.';
+        } catch (CommandeException $e) {
+            $_SESSION['erreur'] = $e->getMessage();
+        }
+        Flight::redirect('/commandes/' . $id);
+    }
+
+    private function afficherCreation(array $old, array $errors): void
+    {
+        $this->csrf();
+        Flight::render('commandes/nouveau', [
+            'clients' => $this->repo->clientsDisponibles(),
+            'produits' => $this->repo->produitsDisponibles(),
+            'old' => $old,
+            'errors' => $errors,
+            'csrf' => $_SESSION['csrf'],
+            'base' => $this->base(),
+        ]);
+    }
+
+    private function afficherModification(int $id, array $old, array $errors): void
+    {
+        $this->csrf();
+        $quantites = [];
+        foreach ($this->repo->lignes($id) as $ligne) {
+            $quantites[(string) $ligne['produit_id']] = (string) $ligne['quantite'];
+        }
+        $old['quantites'] += $quantites;
+        Flight::render('commandes/modifier', [
+            'commande' => $this->repo->trouver($id),
+            'lignes' => $this->repo->produitsPourModification($id),
+            'old' => $old,
+            'errors' => $errors,
+            'csrf' => $_SESSION['csrf'],
+            'base' => $this->base(),
+        ]);
+    }
+
+    private function donneesFormulaire(): array
+    {
+        $data = Flight::request()->data;
+        $clientId = $data->client_id ?? '';
+        $csrf = $data->csrf ?? '';
+        $quantites = $data->quantites ?? [];
+        $oldQuantites = [];
+        if (is_array($quantites)) {
+            foreach ($quantites as $id => $quantite) {
+                $oldQuantites[(string) $id] = is_scalar($quantite) ? (string) $quantite : '';
+            }
+        }
+        return [
+            'client_id' => is_scalar($clientId) ? (string) $clientId : '',
+            'csrf' => is_scalar($csrf) ? (string) $csrf : '',
+            'quantites' => is_array($quantites) ? $quantites : [],
+            'old_quantites' => $oldQuantites,
+        ];
+    }
+
+    private function commandeAccessible(int $id): array
+    {
+        $commande = $this->repo->trouver($id);
+        if ($commande === null) {
+            Flight::notFound();
+            exit;
+        }
+        $utilisateur = Autorisation::utilisateur();
+        if ($this->role() === 'utilisateur' && (int) $commande['utilisateur_id'] !== (int) $utilisateur['id']) {
+            Autorisation::refuser('Cette commande appartient à un autre utilisateur.');
+        }
+        return $commande;
+    }
+
+    private function verifierCsrf(string $jeton): void
+    {
+        $sessionJeton = (string) ($_SESSION['csrf'] ?? '');
+        if ($sessionJeton === '' || !hash_equals($sessionJeton, $jeton)) {
+            Flight::halt(403, 'Requête invalide. Rechargez la page et réessayez.');
+        }
+    }
+
+    private function csrf(): void
+    {
+        if (empty($_SESSION['csrf'])) {
+            $_SESSION['csrf'] = bin2hex(random_bytes(16));
+        }
+    }
+
+    private function role(): string
+    {
+        return mb_strtolower(trim((string) (Autorisation::utilisateur()['role'] ?? '')));
+    }
+
+    private function base(): string
+    {
+        return rtrim((string) Flight::request()->base, '/');
+    }
+}

@@ -37,10 +37,14 @@ class Autorisation
             ['GET',  '#^/categories(?:/\d+)?$#',           [$U, $G, $A]],
             ['*',    '#^/categories(/.*)?$#',              [$G]],
 
-            // commandes
-            ['GET',  '#^/commandes(/\d+)?$#',          [$U, $G, $A]],
-            ['*',    '#^/commandes/\d+/(supprimer|annuler)$#', [$G]],
-            ['*',    '#^/commandes(/.*)?$#',           [$U, $G]],
+            // commandes : lecture selon le rôle, création et modification U/G.
+            ['GET',  '#^/commandes$#',                         [$U, $G, $A]],
+            ['GET',  '#^/commandes/\d+$#',                    [$U, $G, $A]],
+            ['GET',  '#^/commandes/nouveau$#',                 [$U, $G]],
+            ['POST', '#^/commandes$#',                         [$U, $G]],
+            ['GET',  '#^/commandes/\d+/modifier$#',            [$U, $G]],
+            ['POST', '#^/commandes/\d+$#',                    [$U, $G]],
+            ['POST', '#^/commandes/\d+/statut$#',             [$U, $G]],
 
             // tableau de bord, corbeille, journal
             ['GET',  '#^/tableau-de-bord$#',           [$G, $A]],
@@ -90,11 +94,38 @@ class Autorisation
 
         $role = mb_strtolower(trim((string) ($user['role'] ?? '')));
         if ($roles !== [] && !in_array($role, $roles, true)) {
-            http_response_code(403);
-            Flight::render('erreurs/403', [
-                'base' => rtrim((string) Flight::request()->base, '/'),
-            ]);
-            exit;
+            self::refuser('Votre rôle ne permet pas d’effectuer cette action.');
         }
+    }
+
+    public static function refuser(string $message): void
+    {
+        $base = rtrim((string) Flight::request()->base, '/');
+        $chemin = (string) parse_url(Flight::request()->url, PHP_URL_PATH);
+        if ($base !== '' && strpos($chemin, $base) === 0) {
+            $chemin = substr($chemin, strlen($base));
+        }
+        $retourCommandes = strpos($chemin, '/commandes') === 0;
+        Flight::response()->status(403);
+        http_response_code(403);
+        Flight::render('erreurs/403', [
+            'base' => $base,
+            'message' => $message,
+            'urlRetour' => $base . ($retourCommandes ? '/commandes' : '/produits'),
+            'texteRetour' => $retourCommandes ? 'Retour aux commandes' : 'Retour aux produits',
+        ]);
+        exit;
+    }
+
+    public static function verifierDroitTransitionCommande(string $nouveauStatut): void
+    {
+        $role = mb_strtolower(trim((string) (self::utilisateur()['role'] ?? '')));
+        if ($role === self::U && $nouveauStatut === 'servie') {
+            return;
+        }
+        if ($role === self::G && in_array($nouveauStatut, ['servie', 'payee', 'annulee'], true)) {
+            return;
+        }
+        self::refuser('Votre rôle ne permet pas cette transition de commande.');
     }
 }
