@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
+require_once __DIR__ . '/../services/JournalActions.php';
+require_once __DIR__ . '/../services/EmailSimule.php';
 
 class UtilisateurAdminController
 {
@@ -34,7 +36,7 @@ class UtilisateurAdminController
         $compte = $this->trouverOu404((int) $id);
         $defaut = ['nom_utilisateur' => $compte['nom_utilisateur'], 'email' => $compte['email'], 'role_id' => (string) $compte['role_id']];
         [$old, $errors] = formulaire_recuperer('utilisateur:modifier:' . (int) $id, $defaut);
-        $this->afficherFormulaire($old, $errors, (int) $id);
+        $this->afficherFormulaire($old, $errors, (int) $id, $compte['email_en_attente'] ?? null);
     }
 
     public function enregistrer(string $id): void
@@ -93,21 +95,33 @@ class UtilisateurAdminController
         }
 
         try {
-            $this->repo->mettreAJourCompteAdmin($id, $old['nom_utilisateur'], $old['email'], (int) $roleId);
+            $this->repo->mettreAJourCompteAdmin($id, $old['nom_utilisateur'], $old['email'], (int) $roleId, $compte['email']);
         } catch (PDOException $e) {
             formulaire_stocker_erreurs('utilisateur:modifier:' . $id, $old, ['email' => 'Impossible d’enregistrer cette adresse e-mail.']);
             Flight::redirect('/utilisateurs/' . $id . '/modifier');
             return;
         }
 
+        if ((int) $compte['role_id'] !== (int) $roleId) {
+            JournalActions::enregistrer('role_modifie', 'utilisateur', $id, ['ancien' => $compte['role'], 'nouveau' => $nomRoleChoisi]);
+        }
+        if ($compte['email'] !== $old['email']) {
+            $jeton = bin2hex(random_bytes(32));
+            $this->repo->enregistrerJeton('jeton_verification_email', $id, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $old['email']);
+            EmailSimule::envoyer($old['email'], 'Confirmez votre nouvelle adresse e-mail', $this->base() . '/email-verification/' . $jeton);
+            JournalActions::enregistrer('email_changement_demande_admin', 'utilisateur', $id);
+        }
+
         if ($id === $adminId) {
             $_SESSION['utilisateur']['nom'] = $old['nom_utilisateur'];
         }
-        $_SESSION['flash'] = 'Compte utilisateur modifié.';
+        $_SESSION['flash'] = $compte['email'] !== $old['email']
+            ? 'Compte modifié. L’adresse actuelle reste active jusqu’à la vérification de la nouvelle adresse.'
+            : 'Compte utilisateur modifié.';
         Flight::redirect('/utilisateurs');
     }
 
-    private function afficherFormulaire(array $old, array $errors, int $id): void
+    private function afficherFormulaire(array $old, array $errors, int $id, ?string $emailEnAttente = null): void
     {
         if (empty($_SESSION['csrf'])) {
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
@@ -119,6 +133,7 @@ class UtilisateurAdminController
             'csrf' => $_SESSION['csrf'],
             'id' => $id,
             'estCompteConnecte' => $id === (int) ($_SESSION['utilisateur']['id'] ?? 0),
+            'emailEnAttente' => $emailEnAttente,
             'base' => $this->base(),
         ]);
     }

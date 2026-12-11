@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
+require_once __DIR__ . '/../services/EmailSimule.php';
+require_once __DIR__ . '/../services/JournalActions.php';
 
 class ProfilController
 {
@@ -60,7 +62,14 @@ class ProfilController
 
         $hash = $nouveau !== '' ? password_hash($nouveau, PASSWORD_DEFAULT) : null;
         try {
-            $this->repo->mettreAJourProfil($id, $old['nom_utilisateur'], $old['email'], $hash);
+            $emailChange = $old['email'] !== $profil['email'];
+            $this->repo->mettreAJourProfil($id, $old['nom_utilisateur'], $profil['email'], $hash);
+            if ($emailChange) {
+                $this->repo->demanderChangementEmail($id, $old['email']);
+                $jeton = bin2hex(random_bytes(32));
+                $this->repo->enregistrerJeton('jeton_verification_email', $id, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $old['email']);
+                EmailSimule::envoyer($old['email'], 'Confirmez votre nouvelle adresse e-mail', $this->base() . '/email-verification/' . $jeton);
+            }
         } catch (PDOException $e) {
             // Protège aussi contre une collision d'e-mail entre la validation et l'UPDATE.
             formulaire_stocker_erreurs('profil:modifier', $old, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
@@ -68,8 +77,13 @@ class ProfilController
             return;
         }
 
+        JournalActions::enregistrer($hash !== null ? 'profil_et_mot_de_passe_modifies' : 'profil_modifie', 'utilisateur', $id);
+        if ($emailChange) JournalActions::enregistrer('email_changement_demande', 'utilisateur', $id);
+
         $_SESSION['utilisateur']['nom'] = $old['nom_utilisateur'];
-        $_SESSION['flash'] = 'Profil mis à jour.';
+        $_SESSION['flash'] = $emailChange
+            ? 'Profil mis à jour. Votre nouvelle adresse sera appliquée après sa vérification.'
+            : 'Profil mis à jour.';
         Flight::redirect('/profil');
     }
 
