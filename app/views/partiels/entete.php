@@ -9,7 +9,10 @@
 </head>
 <body>
 <header class="site-header">
-    <a class="brand" href="<?= htmlspecialchars($base ?? '') ?>/">Gargote<span>.</span></a>
+    <a class="brand" href="<?= htmlspecialchars($base ?? '') ?>/">
+        <img src="<?= htmlspecialchars($base ?? '') ?>/img/logo.svg" alt="" aria-hidden="true">
+        <span>Gargote<span>.</span></span>
+    </a>
     <nav class="site-nav" aria-label="Navigation principale">
         <?php if (!empty($_SESSION['utilisateur'])): ?>
             <a href="<?= htmlspecialchars($base ?? '') ?>/clients">Clients</a>

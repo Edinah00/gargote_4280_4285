@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="titre">
+  <title id="titre">Logo Gargote</title>
+  <path d="M13 34h38l-4 17H17z" fill="#B45309"/>
+  <path d="M18 31c0-8 6-14 14-14s14 6 14 14" fill="none" stroke="#1F2937" stroke-width="4" stroke-linecap="round"/>
+  <path d="M26 12c-3-3 3-5 0-8m12 8c-3-3 3-5 0-8" fill="none" stroke="#D97706" stroke-width="3" stroke-linecap="round"/>
+  <path d="M12 54h40" stroke="#1F2937" stroke-width="4" stroke-linecap="round"/>
+</svg>

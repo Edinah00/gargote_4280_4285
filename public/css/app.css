@@ -22,7 +22,7 @@
 body { margin: 0; min-height: 100vh; }
 a { color: var(--primary); text-underline-offset: .2em; }
 a:hover { color: var(--primary-hover); }
-a:focus-visible, button:focus-visible, input:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
     outline: 3px solid #D97706;
     outline-offset: 3px;
 }
@@ -37,13 +37,14 @@ a:focus-visible, button:focus-visible, input:focus-visible {
     background: var(--surface);
     border-bottom: 1px solid var(--soft-border);
 }
-.brand { color: var(--text); font-size: 1.35rem; font-weight: 800; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); font-size: 1.35rem; font-weight: 800; text-decoration: none; }
+.brand img { width: 38px; height: 38px; }
 .brand span { color: var(--primary); }
 .site-nav { display: flex; align-items: center; gap: clamp(.7rem, 2vw, 1.5rem); }
 .site-nav > a:not(.button) { color: var(--text); font-weight: 600; text-decoration: none; }
 .nav-user { color: var(--muted); font-size: .9rem; }
 .site-nav form { margin: 0; }
-.site-nav form button { min-height: 40px; padding: .45rem .8rem; }
+.site-nav form button { min-height: 44px; padding: .45rem .8rem; }
 
 .page-container { width: min(100% - 2rem, 1080px); margin: 3rem auto; }
 .page-card { padding: clamp(1.25rem, 4vw, 2.5rem); background: var(--surface); border: 1px solid var(--soft-border); border-radius: 16px; box-shadow: var(--shadow); }
@@ -98,9 +99,10 @@ button, .button {
     cursor: pointer;
 }
 button:hover, .button:hover { border-color: var(--primary-hover); background: var(--primary-hover); color: #fff; }
-.button-small { min-height: 38px; padding: .45rem .8rem; }
+.button-small { min-height: 44px; padding: .45rem .8rem; }
 .button-secondary { border-color: var(--border); background: var(--surface); color: var(--text); }
-.button-danger { border-color: var(--error); background: var(--error); }
+.button-danger { border-color: var(--error); background: var(--error); color: #FFFFFF; }
+.button-danger:hover { border-color: #991B1B; background: #991B1B; color: #FFFFFF; }
 
 form:not(.site-nav form) { max-width: 680px; }
 form p { margin: 0 0 1.2rem; }
@@ -110,7 +112,7 @@ input[type="text"], input[type="email"], input[type="password"], input[type="tel
     border: 1px solid var(--border); border-radius: 8px;
     background: var(--surface); color: var(--text); font: inherit;
 }
-input[type="search"], select {
+input[type="search"], input[type="date"], select, textarea {
     width: 100%; min-height: 46px; padding: .65rem .8rem;
     border: 1px solid var(--border); border-radius: 8px;
     background: var(--surface); color: var(--text); font: inherit;
@@ -120,9 +122,8 @@ input[type="number"] {
     border: 1px solid var(--border); border-radius: 8px;
     background: var(--surface); color: var(--text); font: inherit;
 }
-select:focus, input[type="search"]:focus { outline: 3px solid #D97706; outline-offset: 2px; border-color: var(--primary); }
-select:focus, input[type="number"]:focus { outline: 3px solid #D97706; outline-offset: 2px; border-color: var(--primary); }
-input:focus { border-color: var(--primary); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--primary); }
+textarea { min-height: 100px; resize: vertical; }
 small.erreur-champ { color: var(--error); font-size: .92rem; }
 
 table { width: 100%; margin: 1.5rem 0; border-collapse: collapse; text-align: left; }
@@ -168,7 +169,7 @@ nav[aria-label="Pagination des clients"] strong { background: var(--primary); co
 .quantity-field label { display: block; font-size: .9rem; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.5rem; }
 .form-error { padding: .85rem 1rem; border-radius: 8px; color: var(--error); background: var(--error-bg); }
-button:disabled { opacity: .55; cursor: not-allowed; }
+button:disabled { border-color: #E5E7EB; background: #E5E7EB; color: #4B5563; cursor: wait; }
 .order-detail-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 1.5rem 0 2rem; }
 .order-status { display: inline-flex; padding: .45rem .85rem; border-radius: 999px; background: #FEF3C7; color: #92400E; font-weight: 750; white-space: nowrap; }
 .status-payee { background: var(--success-bg); color: var(--success); }
@@ -303,3 +304,42 @@ dd { margin: 0; }
 .breadcrumb-list { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 1rem; padding: 0; list-style: none; color: var(--muted); font-size: .9rem; }
 .breadcrumb-list li + li::before { content: '›'; margin-right: .45rem; color: var(--muted); }
 .breadcrumb-list a { color: inherit; }
+
+/* Paires texte/fond vérifiées par tests/contraste.py (normal, grand, composant). */
+/* contraste: --text | --page | normal */
+/* contraste: --text | --surface | normal */
+/* contraste: --text | #FCFBF9 | normal */
+/* contraste: --text | #F5F1EA | normal */
+/* contraste: --muted | --page | normal */
+/* contraste: --muted | --surface | normal */
+/* contraste: --muted | #FCFBF9 | normal */
+/* contraste: --muted | #F5F1EA | normal */
+/* contraste: --primary | --page | normal */
+/* contraste: --primary | --surface | normal */
+/* contraste: --primary | #FCFBF9 | normal */
+/* contraste: --primary-hover | --surface | normal */
+/* contraste: #FFFFFF | --primary | normal */
+/* contraste: #FFFFFF | --primary-hover | normal */
+/* contraste: #FFFFFF | --error | normal */
+/* contraste: #FFFFFF | #991B1B | normal */
+/* contraste: --text | --surface | composant */
+/* contraste: #6B7280 | --surface | composant */
+/* contraste: #D97706 | --surface | composant */
+/* contraste: #14532D | #E6F4EA | normal */
+/* contraste: #7F1D1D | #FDECEA | normal */
+/* contraste: --error | --error-bg | normal */
+/* contraste: #166534 | #DCFCE7 | normal */
+/* contraste: #9A3412 | #FFEDD5 | normal */
+/* contraste: #92400E | #FEF3C7 | normal */
+/* contraste: #1E40AF | #DBEAFE | normal */
+/* contraste: #5B21B6 | #EDE9FE | normal */
+/* contraste: #4B5563 | #E5E7EB | composant */
+
+@media (max-width: 640px) {
+    button, .button { width: 100%; }
+    .site-nav { min-width: 0; }
+    .site-nav form { width: 100%; }
+    .page-container, .page-card, .filter-form, .order-section, .dashboard-panel { min-width: 0; }
+    .table-wrap { max-width: 100%; overscroll-behavior-inline: contain; }
+    .page-heading, .profile-overview-heading { align-items: flex-start; flex-direction: column; gap: .8rem; }
+}
