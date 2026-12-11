@@ -58,6 +58,9 @@ class CommandeController
     {
         $donnees = $this->donneesFormulaire();
         $this->verifierCsrf($donnees['csrf']);
+        if (!$this->consommerJetonCommande($donnees['jeton_commande'])) {
+            return;
+        }
         $old = ['client_id' => $donnees['client_id'], 'quantites' => $donnees['old_quantites']];
         $clientId = filter_var($donnees['client_id'], FILTER_VALIDATE_INT);
         if ($clientId === false || $clientId < 1) {
@@ -170,6 +173,7 @@ class CommandeController
             'old' => $old,
             'errors' => $errors,
             'csrf' => $_SESSION['csrf'],
+            'jetonCommande' => $this->creerJetonCommande(),
             'base' => $this->base(),
         ]);
     }
@@ -197,6 +201,7 @@ class CommandeController
         $data = Flight::request()->data;
         $clientId = $data->client_id ?? '';
         $csrf = $data->csrf ?? '';
+        $jetonCommande = $data->jeton_commande ?? '';
         $quantites = $data->quantites ?? [];
         $oldQuantites = [];
         if (is_array($quantites)) {
@@ -207,6 +212,7 @@ class CommandeController
         return [
             'client_id' => is_scalar($clientId) ? (string) $clientId : '',
             'csrf' => is_scalar($csrf) ? (string) $csrf : '',
+            'jeton_commande' => is_scalar($jetonCommande) ? (string) $jetonCommande : '',
             'quantites' => is_array($quantites) ? $quantites : [],
             'old_quantites' => $oldQuantites,
         ];
@@ -239,6 +245,30 @@ class CommandeController
         if (empty($_SESSION['csrf'])) {
             $_SESSION['csrf'] = bin2hex(random_bytes(16));
         }
+    }
+
+    private function creerJetonCommande(): string
+    {
+        if (!isset($_SESSION['jetons_commande']) || !is_array($_SESSION['jetons_commande'])) {
+            $_SESSION['jetons_commande'] = [];
+        }
+        $jeton = bin2hex(random_bytes(32));
+        $_SESSION['jetons_commande'][$jeton] = true;
+        while (count($_SESSION['jetons_commande']) > 10) {
+            array_shift($_SESSION['jetons_commande']);
+        }
+        return $jeton;
+    }
+
+    private function consommerJetonCommande(string $jeton): bool
+    {
+        if ($jeton === '' || empty($_SESSION['jetons_commande'][$jeton])) {
+            $_SESSION['flash'] = 'Cette commande est déjà enregistrée';
+            Flight::redirect('/commandes');
+            return false;
+        }
+        unset($_SESSION['jetons_commande'][$jeton]);
+        return true;
     }
 
     private function role(): string

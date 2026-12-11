@@ -93,10 +93,14 @@ class ClientController
     private function saisie(): array
     {
         $data = Flight::request()->data;
+        $valeur = static function (string $nom) use ($data): string {
+            $brut = $data->$nom ?? '';
+            return is_scalar($brut) ? trim((string) $brut) : '';
+        };
         return [
-            'nom'       => trim($data->nom ?? ''),
-            'email'     => trim($data->email ?? ''),
-            'telephone' => trim($data->telephone ?? ''),
+            'nom'       => $valeur('nom'),
+            'email'     => $valeur('email'),
+            'telephone' => $valeur('telephone'),
         ];
     }
 
@@ -144,8 +148,10 @@ class ClientController
 
     private function verifierCsrf(): void
     {
-        $token = (string) (Flight::request()->data->csrf ?? '');
-        if (!hash_equals($_SESSION['csrf'] ?? '', $token)) {
+        $brut = Flight::request()->data->csrf ?? '';
+        $token = is_scalar($brut) ? (string) $brut : '';
+        $sessionToken = (string) ($_SESSION['csrf'] ?? '');
+        if ($sessionToken === '' || !hash_equals($sessionToken, $token)) {
             Flight::halt(403, 'Requête invalide');
         }
     }

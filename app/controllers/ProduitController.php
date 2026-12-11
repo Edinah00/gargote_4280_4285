@@ -148,7 +148,8 @@ class ProduitController
 
     private function verifierCsrf(string $jeton): void
     {
-        if (!hash_equals((string) ($_SESSION['csrf'] ?? ''), $jeton)) {
+        $sessionJeton = (string) ($_SESSION['csrf'] ?? '');
+        if ($sessionJeton === '' || !hash_equals($sessionJeton, $jeton)) {
             Flight::halt(403, 'Requête invalide. Rechargez le formulaire.');
         }
     }

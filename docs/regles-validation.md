@@ -1,0 +1,32 @@
+# Règles de validation des formulaires
+
+Ce tableau reprend les règles et les chaînes de message présentes dans les contrôleurs, repositories et le service `Validator`. Les mots entre accolades dans les erreurs de commande sont les valeurs injectées par le code (nom du produit et stock).
+
+## Audit des formulaires
+
+| Formulaire | Erreur près du champ | Saisie conservée après erreur | Validation serveur comparée au HTML |
+|---|---|---|---|
+| Création client | Oui, sous chaque champ invalide, reliée par `aria-describedby` | Oui, nom, e-mail et téléphone | Oui : nom obligatoire, 100 caractères max; e-mail facultatif, format valide et 150 caractères max; téléphone facultatif, format serveur limité à 8–15 caractères plus `+` facultatif. |
+| Modification client | Oui, sous chaque champ invalide, reliée par `aria-describedby` | Oui, les trois champs | Oui, mêmes règles que la création. |
+| Création / modification produit | Oui, sous chaque champ invalide, reliée par `aria-describedby` | Oui, toutes les valeurs renvoyées par `Validator` | Oui : nom obligatoire et 100 max; prix/stock entiers ≥ 0; catégorie existante; disponibilité `0` ou `1`. Le service `Validator::validerProduit` reste la source de ces règles. |
+| Création commande | Oui, client et quantités invalides sont reliés au message; les erreurs de groupe sont annoncées sur le groupe de quantités | Oui, client et quantités | Oui : client existant; quantité entière entre 0 et 99; au moins une quantité positive; disponibilité et stock vérifiés côté serveur. |
+| Modification commande | Oui, quantités invalides reliées au message; les erreurs de groupe sont annoncées sur le groupe | Oui, quantités, avec les quantités existantes complétées | Oui : quantités entières entre 0 et 99, produit/statut/stock contrôlés côté serveur. |
+| Inscription | Oui, chaque champ invalide est relié au message | Nom et e-mail conservés; mots de passe volontairement effacés après erreur | Oui : nom de 2 à 50 caractères; e-mail valide, ≤ 150 caractères et unique; mot de passe d’au moins 8 caractères et au plus 72 octets; confirmation requise et identique. |
+| Connexion | Oui, format e-mail sous l’e-mail; échec d’authentification sous le mot de passe | E-mail conservé; mot de passe volontairement effacé | Oui : e-mail requis, valide, ≤ 150 caractères; une valeur de mot de passe vide ou incorrecte échoue à la vérification du hash. |
+| Modification profil | La vue relie les erreurs si elles sont fournies | Non vérifiable | Non vérifiable : la vue existe, mais aucune route `/profil` ni aucun contrôleur de profil n’est enregistré dans le dépôt. |
+
+Les formulaires de déconnexion, de suppression client et de changement de statut de commande ne recueillent pas de valeurs saisies par l’utilisateur; ils transmettent un jeton CSRF et, pour le statut, une valeur cachée vérifiée par les règles d’autorisation et de transition.
+
+## Règles et messages présents dans le code
+
+| Formulaire | Règles de validation | Message d’erreur affiché |
+|---|---|---|
+| Client — création et modification | Nom non vide et 100 caractères maximum; e-mail facultatif mais valide et limité à 150 caractères; téléphone facultatif, format `+` facultatif puis 8 à 15 chiffres/espaces, numéro unique. | `Le nom est obligatoire.`<br>`100 caractères maximum.`<br>`Adresse e-mail invalide.`<br>`Téléphone invalide (8 à 15 chiffres).`<br>`Ce téléphone existe déjà.` |
+| Produit — création et modification | Nom obligatoire, 100 caractères maximum; prix entier positif ou nul; stock entier positif ou nul; catégorie existante; disponibilité `0` ou `1`. | `Le nom est obligatoire et doit contenir au maximum 100 caractères.`<br>`Le prix doit être un nombre entier positif ou nul.`<br>`Le stock doit être un nombre entier positif ou nul.`<br>`Choisissez une catégorie valide.`<br>`Choisissez une disponibilité valide.` |
+| Commande — création | Jeton CSRF valide et jeton de formulaire inédit; client existant; quantité entière de 0 à 99; au moins une ligne positive; produit existant, disponible et en stock; total sans dépassement d’entier. | `Choisissez un client existant.`<br>`Saisissez une quantité entière de 0 à 99.`<br>`La sélection de produits est invalide.`<br>`Ce produit n’existe plus.`<br>`Le produit « {nom} » n’est plus disponible.`<br>`Le produit « {nom} » n’est pas disponible.`<br>`Stock insuffisant pour « {nom} » (stock disponible : {stock}).`<br>`Choisissez au moins un produit avec une quantité supérieure à zéro.`<br>`Le total de la commande dépasse le montant autorisé.`<br>`Impossible d’enregistrer la commande. Réessayez.`<br>`Cette commande est déjà enregistrée` |
+| Commande — modification | Quantités entières de 0 à 99; au moins une ligne positive; respect du statut modifiable, des produits, disponibilités et stocks. | `Saisissez une quantité entière de 0 à 99.`<br>`La sélection de produits est invalide.`<br>`Ce produit n’existe plus.`<br>`Le produit « {nom} » n’est plus disponible.`<br>`Le produit « {nom} » n’est pas disponible.`<br>`Stock insuffisant pour « {nom} » (stock disponible : {stock}).`<br>`Choisissez au moins un produit avec une quantité supérieure à zéro.`<br>`Le total de la commande dépasse le montant autorisé.`<br>`Cette commande ne peut plus être modifiée.`<br>`Impossible de modifier la commande. Réessayez.` |
+| Inscription | Nom de 2 à 50 caractères; e-mail obligatoire, valide, 150 caractères maximum et unique; mot de passe ≥ 8 caractères et ≤ 72 octets; confirmation non vide et identique. | `Le nom doit faire entre 2 et 50 caractères.`<br>`Adresse e-mail invalide.`<br>`Cette adresse e-mail est déjà utilisée.`<br>`8 caractères minimum.`<br>`Mot de passe trop long (72 octets maximum).`<br>`Les deux mots de passe sont différents.` |
+| Connexion | E-mail obligatoire, valide, ≤ 150 caractères; vérification du mot de passe contre le hash du compte, avec le même message quand l’e-mail n’existe pas. | `Adresse e-mail invalide.`<br>`E-mail ou mot de passe incorrect.` |
+| Profil | Pas de règles serveur vérifiables dans ce dépôt : route et contrôleur absents. | Aucun message serveur vérifiable. |
+
+Les erreurs de stockage client affichées comme messages flash sont `Impossible de créer le client.` et `Impossible de modifier le client.`; elles ne correspondent pas à une règle de validation de champ. La vue de profil ne peut pas encore être validée de bout en bout tant que son contrôleur et ses routes manquent.
