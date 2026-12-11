@@ -7,34 +7,6 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/clients', $
 <h1>Clients</h1>
 <?php if (!empty($peutVoirCorbeille)): ?><p><a class="button button-secondary" href="<?= $e($base) ?>/clients/supprimes">Clients supprimés</a></p><?php endif; ?>
 
-<?php if (!empty($peutEcrire)): ?><p><a class="button" href="<?= $base ?>/clients/nouveau">Nouveau client</a></p><?php endif; ?>
-<table>
-    <thead>
-        <tr><th>Nom</th><th>E-mail</th><th>Téléphone</th></tr>
-    </thead>
-    <tbody>
-        <?php if (empty($clients)): ?>
-            <tr>
-                <td colspan="<?= !empty($peutEcrire) ? (!empty($peutSupprimer) ? 5 : 4) : 3 ?>">Aucun client pour le moment.</td>
-            </tr>
-        <?php else: ?>
-            <?php foreach ($clients as $c): ?>
-                <tr>
-                    <td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>"><?= htmlspecialchars($c['nom']) ?></a></td>
-                    <td><?= htmlspecialchars($c['email'] ?? '') ?></td>
-                    <td><?= htmlspecialchars($c['telephone'] ?? '') ?></td>
-                    <?php if (!empty($peutEcrire)): ?><td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>/modifier">Modifier</a></td><?php endif; ?>
-                    <?php if (!empty($peutSupprimer)): ?><td><a href="<?= $base ?>/clients/<?= (int) $c['id'] ?>/supprimer">Supprimer</a></td><?php endif; ?>
-                </tr>
-            <?php endforeach; ?>
-        <?php endif; ?>
-    </tbody>
-</table>
-<?php if ($nbPages > 1): ?>
-    <nav aria-label="Pagination des clients">
-        <?php if ($page > 1): ?>
-            <a href="<?= $base ?>/clients?page=<?= $page - 1 ?>">Précédent</a>
-        <?php endif; ?>
 <form class="filter-form" method="get" action="<?= $e($base) ?>/clients">
     <div class="filter-field filter-search"><label for="q">Rechercher un client</label><input type="search" id="q" name="q" data-recherche-auto value="<?= $e($recherche) ?>" placeholder="Nom, e-mail ou téléphone"></div>
     <div class="filter-field"><label for="tri">Trier par</label><select id="tri" name="tri"><option value="nom" <?= $criteres['tri'] === 'nom' ? 'selected' : '' ?>>Nom</option><option value="date" <?= $criteres['tri'] === 'date' ? 'selected' : '' ?>>Date de création</option></select></div>
