@@ -196,6 +196,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .profile-field input { display: block; }
 .field-hint { display: block; margin-top: .35rem; color: var(--muted); }
 .profile-field .erreur-champ { display: block; margin-top: .35rem; }
+.profile-overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.profile-overview { display: flex; align-items: flex-start; gap: 1.5rem; padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--soft-border); border-radius: 12px; background: #FCFBF9; }
+.profile-avatar { display: grid; width: 72px; height: 72px; flex: 0 0 72px; place-items: center; border-radius: 50%; background: #FEF3C7; color: var(--primary-hover); font-size: 1.8rem; font-weight: 800; }
+.profile-details { flex: 1; grid-template-columns: minmax(140px, .4fr) 1fr; }
+.profile-role { display: inline-flex; padding: .3rem .7rem; border-radius: 999px; background: #FEF3C7; color: #92400E; font-size: .9rem; font-weight: 750; }
 
 [role="status"], [role="alert"] { padding: .85rem 1rem; border-radius: 8px; }
 [role="status"] { color: var(--success); background: var(--success-bg); }
@@ -223,4 +228,6 @@ dd { margin: 0; }
     .home-hero-mark { min-width: 90px; min-height: 90px; }
     .home-hero-mark span { font-size: .65rem; }
     .menu-section-heading { align-items: flex-start; flex-direction: column; }
+    .profile-overview-heading { align-items: flex-start; flex-direction: column; }
+    .profile-overview { flex-direction: column; }
 }

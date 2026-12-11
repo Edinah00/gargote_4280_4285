@@ -21,6 +21,7 @@
             <?php if ($roleConnecte === 'administrateur'): ?>
                 <a href="<?= htmlspecialchars($base ?? '') ?>/utilisateurs">Comptes</a>
             <?php endif; ?>
+            <a href="<?= htmlspecialchars($base ?? '') ?>/profil">Mon profil</a>
             <span class="nav-user"><?= htmlspecialchars($_SESSION['utilisateur']['nom']) ?></span>
             <?php include __DIR__ . '/deconnexion.php'; ?>
         <?php else: ?>
