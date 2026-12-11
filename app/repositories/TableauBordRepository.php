@@ -24,8 +24,24 @@ class TableauBordRepository
         $resume['produits_disponibles'] = (int) $this->pdo->query('SELECT COUNT(*) FROM produit WHERE supprime_le IS NULL AND disponible = 1')->fetchColumn();
 
         $resume['stock_faible'] = $this->pdo->query(
-            'SELECT id, nom, stock FROM produit WHERE supprime_le IS NULL AND disponible = 1 AND stock <= 5 ORDER BY stock, nom LIMIT 6'
+            "SELECT id, nom, stock FROM produit WHERE supprime_le IS NULL AND disponible = 1
+             AND stock <= CAST((SELECT valeur FROM parametre_application WHERE cle = 'seuil_stock_bas') AS INTEGER)
+             ORDER BY stock, nom LIMIT 6"
         )->fetchAll();
+        $resume['stock_faible_total'] = (int) $this->pdo->query(
+            "SELECT COUNT(*) FROM produit WHERE supprime_le IS NULL AND disponible = 1
+             AND stock <= CAST((SELECT valeur FROM parametre_application WHERE cle = 'seuil_stock_bas') AS INTEGER)"
+        )->fetchColumn();
+        $resume['commandes_retard'] = $this->pdo->query(
+            "SELECT c.id, c.commande_le, cl.nom AS client_nom FROM commande c
+             JOIN client cl ON cl.id = c.client_id
+             WHERE c.statut = 'en_cours' AND datetime(c.commande_le) <= datetime('now','localtime','-30 minutes')
+             ORDER BY c.commande_le LIMIT 6"
+        )->fetchAll();
+        $resume['commandes_retard_total'] = (int) $this->pdo->query(
+            "SELECT COUNT(*) FROM commande WHERE statut = 'en_cours' AND datetime(commande_le) <= datetime('now','localtime','-30 minutes')"
+        )->fetchColumn();
+        $resume['seuil_stock_bas'] = (int) $this->pdo->query("SELECT valeur FROM parametre_application WHERE cle = 'seuil_stock_bas'")->fetchColumn();
         $resume['meilleures_ventes'] = $this->pdo->query(
             "SELECT p.nom, SUM(lc.quantite) AS quantite
              FROM ligne_commande lc
@@ -35,6 +51,7 @@ class TableauBordRepository
              GROUP BY p.id, p.nom ORDER BY quantite DESC, p.nom LIMIT 5"
         )->fetchAll();
         $resume['ventes_periode'] = $this->ventesPeriode($periode);
+        $resume['notifications_activees'] = (int) ($_SESSION['notifications'] ?? 1) === 1;
         return $resume;
     }
 
