@@ -1,0 +1,136 @@
+<?php
+require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
+
+class UtilisateurAdminController
+{
+    private const PAR_PAGE = 10;
+    private UtilisateurRepository $repo;
+
+    public function __construct()
+    {
+        $this->repo = new UtilisateurRepository();
+    }
+
+    public function liste(): void
+    {
+        $total = $this->repo->compterComptes();
+        $nbPages = max(1, (int) ceil($total / self::PAR_PAGE));
+        $demande = filter_var(Flight::request()->query->page ?? 1, FILTER_VALIDATE_INT, [
+            'options' => ['default' => 1, 'min_range' => 1],
+        ]);
+        $page = min((int) $demande, $nbPages);
+
+        Flight::render('utilisateurs/liste', [
+            'utilisateurs' => $this->repo->listeComptes($page, self::PAR_PAGE),
+            'total' => $total,
+            'page' => $page,
+            'nbPages' => $nbPages,
+            'base' => $this->base(),
+        ]);
+    }
+
+    public function modifier(string $id): void
+    {
+        $compte = $this->trouverOu404((int) $id);
+        $this->afficherFormulaire($compte, [], (int) $id);
+    }
+
+    public function enregistrer(string $id): void
+    {
+        $id = (int) $id;
+        $compte = $this->trouverOu404($id);
+        $data = Flight::request()->data;
+        $token = is_scalar($data->csrf ?? null) ? (string) $data->csrf : '';
+        if (empty($_SESSION['csrf']) || !hash_equals((string) $_SESSION['csrf'], $token)) {
+            Flight::halt(403, 'Requête invalide. Rechargez le formulaire.');
+        }
+
+        $old = [
+            'nom_utilisateur' => is_scalar($data->nom_utilisateur ?? null) ? trim((string) $data->nom_utilisateur) : '',
+            'email' => is_scalar($data->email ?? null) ? mb_strtolower(trim((string) $data->email)) : '',
+            'role_id' => is_scalar($data->role_id ?? null) ? (string) $data->role_id : '',
+        ];
+        $errors = [];
+        if (mb_strlen($old['nom_utilisateur']) < 2 || mb_strlen($old['nom_utilisateur']) > 50) {
+            $errors['nom_utilisateur'] = 'Le nom doit contenir entre 2 et 50 caractères.';
+        }
+        if ($old['email'] === '' || mb_strlen($old['email']) > 150 || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Adresse e-mail invalide.';
+        } elseif ($this->repo->emailUtiliseParAutre($old['email'], $id)) {
+            $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        }
+        $roleId = filter_var($old['role_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $roles = $this->repo->listeRoles();
+        $roleExiste = false;
+        $nomRoleChoisi = '';
+        foreach ($roles as $role) {
+            if ((int) $role['id'] === $roleId) {
+                $roleExiste = true;
+                $nomRoleChoisi = (string) $role['nom'];
+                break;
+            }
+        }
+        if (!$roleExiste) {
+            $errors['role_id'] = 'Choisissez un rôle valide.';
+        }
+
+        $adminId = (int) ($_SESSION['utilisateur']['id'] ?? 0);
+        if (!$errors && $id === $adminId && $roleId !== (int) $compte['role_id']) {
+            $errors['role_id'] = 'Vous ne pouvez pas modifier votre propre rôle.';
+        }
+        if (!$errors && mb_strtolower($compte['role']) === 'administrateur'
+            && mb_strtolower($nomRoleChoisi) !== 'administrateur'
+            && $this->repo->nombreAdministrateurs() <= 1) {
+            $errors['role_id'] = 'Le dernier administrateur ne peut pas perdre ce rôle.';
+        }
+
+        if ($errors) {
+            $this->afficherFormulaire($old, $errors, $id);
+            return;
+        }
+
+        try {
+            $this->repo->mettreAJourCompteAdmin($id, $old['nom_utilisateur'], $old['email'], (int) $roleId);
+        } catch (PDOException $e) {
+            $this->afficherFormulaire($old, ['email' => 'Impossible d’enregistrer cette adresse e-mail.'], $id);
+            return;
+        }
+
+        if ($id === $adminId) {
+            $_SESSION['utilisateur']['nom'] = $old['nom_utilisateur'];
+        }
+        $_SESSION['flash'] = 'Compte utilisateur modifié.';
+        Flight::redirect('/utilisateurs');
+    }
+
+    private function afficherFormulaire(array $old, array $errors, int $id): void
+    {
+        if (empty($_SESSION['csrf'])) {
+            $_SESSION['csrf'] = bin2hex(random_bytes(32));
+        }
+        Flight::render('utilisateurs/modifier', [
+            'old' => $old,
+            'errors' => $errors,
+            'roles' => $this->repo->listeRoles(),
+            'csrf' => $_SESSION['csrf'],
+            'id' => $id,
+            'estCompteConnecte' => $id === (int) ($_SESSION['utilisateur']['id'] ?? 0),
+            'base' => $this->base(),
+        ]);
+    }
+
+    private function trouverOu404(int $id): array
+    {
+        $compte = $this->repo->trouverCompte($id);
+        if ($compte === null) {
+            Flight::notFound();
+            exit;
+        }
+        return $compte;
+    }
+
+    private function base(): string
+    {
+        return rtrim((string) Flight::request()->base, '/');
+    }
+}

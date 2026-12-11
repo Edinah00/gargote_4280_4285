@@ -85,4 +85,53 @@ class UtilisateurRepository
         );
         $stmt->execute([':nom' => $nom, ':email' => $email, ':hash' => $hash, ':id' => $id]);
     }
+
+    public function compterComptes(): int
+    {
+        return (int) $this->pdo->query('SELECT COUNT(*) FROM utilisateur')->fetchColumn();
+    }
+
+    public function listeComptes(int $page, int $parPage): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT u.id, u.nom_utilisateur, u.email, u.cree_le, r.nom AS role
+             FROM utilisateur u JOIN role r ON r.id = u.role_id
+             ORDER BY u.nom_utilisateur COLLATE NOCASE, u.id
+             LIMIT :limite OFFSET :decalage'
+        );
+        $stmt->bindValue(':limite', $parPage, PDO::PARAM_INT);
+        $stmt->bindValue(':decalage', ($page - 1) * $parPage, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function listeRoles(): array
+    {
+        return $this->pdo->query('SELECT id, nom FROM role ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function trouverCompte(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT u.id, u.nom_utilisateur, u.email, u.role_id, r.nom AS role
+             FROM utilisateur u JOIN role r ON r.id = u.role_id WHERE u.id = :id'
+        );
+        $stmt->execute([':id' => $id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function mettreAJourCompteAdmin(int $id, string $nom, string $email, int $roleId): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE utilisateur SET nom_utilisateur = :nom, email = :email, role_id = :role_id WHERE id = :id'
+        );
+        $stmt->execute([':nom' => $nom, ':email' => $email, ':role_id' => $roleId, ':id' => $id]);
+    }
+
+    public function nombreAdministrateurs(): int
+    {
+        return (int) $this->pdo->query(
+            "SELECT COUNT(*) FROM utilisateur u JOIN role r ON r.id = u.role_id WHERE lower(r.nom) = 'administrateur'"
+        )->fetchColumn();
+    }
 }

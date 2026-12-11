@@ -8,6 +8,7 @@ $maxRole = max(1, ...array_column($i['repartition_roles'], 'total'));
 ?>
 <div class="dashboard-heading">
     <div><p class="eyebrow">Administration générale</p><h1>Vue d’ensemble</h1><p class="muted-copy">Comptes, ressources et activité de la plateforme.</p></div>
+    <a class="button" href="<?= $e($base) ?>/utilisateurs">Gérer les utilisateurs</a>
 </div>
 
 <section class="dashboard-kpis admin-kpis" aria-label="Indicateurs de l’administrateur">
@@ -39,7 +40,7 @@ $maxRole = max(1, ...array_column($i['repartition_roles'], 'total'));
         </div>
     </article>
     <article class="dashboard-panel dashboard-wide">
-        <div class="dashboard-panel-heading"><div><h2>Comptes récemment créés</h2><p>Derniers comptes enregistrés sur la plateforme</p></div></div>
+        <div class="dashboard-panel-heading"><div><h2>Comptes récemment créés</h2><p>Derniers comptes enregistrés sur la plateforme</p></div><a class="panel-link" href="<?= $e($base) ?>/utilisateurs">Tous les utilisateurs →</a></div>
         <?php if (!$i['derniers_comptes']): ?><p class="dashboard-empty">Aucun compte enregistré.</p><?php else: ?>
             <div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Créé le</th></tr></thead><tbody>
             <?php foreach ($i['derniers_comptes'] as $compte): ?><tr><td><?= $e($compte['nom_utilisateur']) ?></td><td><?= $e($compte['email']) ?></td><td><span class="role-badge"><?= $e($compte['role']) ?></span></td><td><?= $e($compte['cree_le']) ?></td></tr><?php endforeach; ?>
