@@ -1,6 +1,74 @@
 const temporisateursRecherche = new WeakMap();
 const cleRechercheRetour = 'gargoteRechercheRetour';
 
+function afficherEtatReseau() {
+    let bandeau = document.getElementById('etat-reseau');
+    if (!bandeau) {
+        bandeau = document.createElement('div');
+        bandeau.id = 'etat-reseau';
+        bandeau.className = 'network-message';
+        bandeau.setAttribute('role', 'status');
+        bandeau.setAttribute('aria-live', 'polite');
+        document.body.prepend(bandeau);
+    }
+    bandeau.textContent = navigator.onLine
+        ? 'Connexion rétablie. Vous pouvez réessayer les envois en attente.'
+        : 'Vous êtes hors connexion. Les formulaires restent ouverts et peuvent être réessayés.';
+    bandeau.hidden = navigator.onLine;
+}
+
+window.addEventListener('offline', afficherEtatReseau);
+window.addEventListener('online', afficherEtatReseau);
+window.addEventListener('DOMContentLoaded', afficherEtatReseau);
+
+document.addEventListener('submit', function (event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post' || form.dataset.nativeSubmit === 'true') return;
+    event.preventDefault();
+    const contenu = new FormData(form);
+    const precedent = form.nextElementSibling;
+    if (precedent && precedent.classList.contains('network-message')) precedent.remove();
+    const message = document.createElement('div');
+    message.className = 'network-message';
+    message.setAttribute('role', 'status');
+    message.setAttribute('aria-live', 'polite');
+    form.insertAdjacentElement('afterend', message);
+
+    const envoyer = async () => {
+        if (!navigator.onLine) {
+            message.replaceChildren(document.createTextNode('Aucune connexion. Vos saisies sont conservées dans ce formulaire. '));
+            const bouton = document.createElement('button');
+            bouton.type = 'button'; bouton.textContent = 'Réessayer'; bouton.disabled = true;
+            message.append(bouton);
+            window.addEventListener('online', function activerBouton() { bouton.disabled = false; window.removeEventListener('online', activerBouton); }, { once: true });
+            bouton.addEventListener('click', envoyer, { once: true });
+            return;
+        }
+        const boutonEnvoyer = form.querySelector('button[type="submit"]');
+        if (boutonEnvoyer) boutonEnvoyer.disabled = true;
+        message.textContent = 'Envoi en cours…';
+        try {
+            const reponse = await fetch(form.action, { method: 'POST', body: contenu, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (reponse.redirected) {
+                window.location.assign(reponse.url);
+                return;
+            }
+            if (reponse.ok) {
+                window.location.assign(reponse.url || form.action);
+                return;
+            }
+            throw new Error('Le serveur n’a pas confirmé l’envoi. Vos saisies sont conservées.');
+        } catch (erreur) {
+            if (boutonEnvoyer) boutonEnvoyer.disabled = false;
+            message.replaceChildren(document.createTextNode((erreur.message || 'La connexion a échoué.') + ' '));
+            const bouton = document.createElement('button'); bouton.type = 'button'; bouton.textContent = 'Réessayer';
+            bouton.addEventListener('click', envoyer);
+            message.append(bouton);
+        }
+    };
+    envoyer();
+});
+
 document.addEventListener('input', function (event) {
     const champ = event.target;
     if (!(champ instanceof HTMLInputElement) || !champ.matches('[data-recherche-auto]')) return;

@@ -17,7 +17,7 @@ $e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8
                 <td><?= $e($produit['categorie']) ?></td>
                 <td><?= $e($produit['supprime_le']) ?></td>
                 <td><?= (int) $produit['lignes_liees'] ?></td>
-                <td><a class="button button-danger button-small" href="<?= $e($base) ?>/produits/<?= (int) $produit['id'] ?>/supprimer-definitivement">Supprimer définitivement</a></td>
+                <td><form method="post" action="<?= $e($base) ?>/produits/<?= (int) $produit['id'] ?>/restaurer" class="inline-form"><input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><button class="button button-small" type="submit">Restaurer</button></form> <a class="button button-danger button-small" href="<?= $e($base) ?>/produits/<?= (int) $produit['id'] ?>/supprimer-definitivement">Supprimer définitivement</a></td>
             </tr>
         <?php endforeach; ?></tbody>
     </table></div>

@@ -16,7 +16,7 @@ $e = static fn($valeur) => htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8
                 <td><?= $e($client['nom']) ?></td>
                 <td><?= $e($client['supprime_le']) ?></td>
                 <td><?= (int) $client['commandes_liees'] ?></td>
-                <td><a class="button button-danger button-small" href="<?= $e($base) ?>/clients/<?= (int) $client['id'] ?>/supprimer-definitivement">Supprimer définitivement</a></td>
+                <td><form method="post" action="<?= $e($base) ?>/clients/<?= (int) $client['id'] ?>/restaurer" class="inline-form"><input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><button class="button button-small" type="submit">Restaurer</button></form> <a class="button button-danger button-small" href="<?= $e($base) ?>/clients/<?= (int) $client['id'] ?>/supprimer-definitivement">Supprimer définitivement</a></td>
             </tr>
         <?php endforeach; ?></tbody>
     </table></div>

@@ -4,6 +4,7 @@
 
 <form method="post" action="<?= $e($base) ?>/clients" novalidate>
     <input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
+    <input type="hidden" name="idempotence" value="<?= $e($idempotence) ?>">
 
     <p>
         <label for="nom">Nom *<br></label>

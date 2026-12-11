@@ -36,6 +36,7 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/produits', 
             <option value="0" <?= $disponibilite === '0' ? 'selected' : '' ?>>Indisponible</option>
         </select>
     </div>
+    <div class="filter-field"><label><input type="checkbox" name="stock_bas" value="1" <?= ($criteres['stock_bas'] ?? '') === '1' ? 'checked' : '' ?>> Stock sous le seuil</label></div>
     <div class="filter-field">
         <label for="tri">Trier par</label>
         <select id="tri" name="tri">

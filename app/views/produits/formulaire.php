@@ -5,6 +5,7 @@
 
 <form method="post" action="<?= htmlspecialchars($base) ?>/produits<?= $id !== null ? '/' . (int) $id : '' ?>">
     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
+    <?php if ($id === null): ?><input type="hidden" name="idempotence" value="<?= htmlspecialchars($idempotence, ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
 
     <p>
         <label for="nom">Nom du produit</label><br>

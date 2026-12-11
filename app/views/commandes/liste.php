@@ -17,6 +17,7 @@ $urlPage = static fn(int $numero): string => liste_url_page($base, '/commandes',
     </select></div>
     <div class="filter-field"><label for="date_debut">Date de début</label><input type="date" id="date_debut" name="date_debut" value="<?= $e($criteres['date_debut']) ?>"></div>
     <div class="filter-field"><label for="date_fin">Date de fin</label><input type="date" id="date_fin" name="date_fin" value="<?= $e($criteres['date_fin']) ?>"></div>
+    <div class="filter-field"><label><input type="checkbox" name="en_retard" value="1" <?= ($criteres['en_retard'] ?? '') === '1' ? 'checked' : '' ?>> En cours depuis plus de 30 min</label></div>
     <div class="filter-field"><label for="tri">Trier par</label><select id="tri" name="tri">
         <?php foreach (['numero' => 'Numéro', 'date' => 'Date', 'client' => 'Client', 'statut' => 'Statut', 'total' => 'Total'] as $valeur => $libelle): ?><option value="<?= $e($valeur) ?>" <?= $criteres['tri'] === $valeur ? 'selected' : '' ?>><?= $e($libelle) ?></option><?php endforeach; ?>
     </select></div>

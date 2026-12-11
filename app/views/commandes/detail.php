@@ -102,4 +102,14 @@ $statut = (string) ($commande['statut'] ?? '');
         </div>
     <?php endif; ?>
 </section>
+<section class="order-lines-section" aria-labelledby="history-heading">
+    <h2 id="history-heading">Historique des statuts</h2>
+    <?php if (empty($historique)): ?><p class="empty-state">Aucun changement de statut enregistré.</p><?php else: ?>
+        <ol class="status-history">
+            <?php foreach ($historique as $evenement): ?>
+                <li><time datetime="<?= $e($evenement['cree_le']) ?>"><?= $e($evenement['cree_le']) ?></time> — <?= $e($evenement['ancien_statut']) ?> → <strong><?= $e($evenement['nouveau_statut']) ?></strong> <span class="muted-copy">par <?= $e($evenement['nom_utilisateur'] ?? 'Compte supprimé') ?></span></li>
+            <?php endforeach; ?>
+        </ol>
+    <?php endif; ?>
+</section>
 <?php include __DIR__ . '/../partiels/pied.php'; ?>

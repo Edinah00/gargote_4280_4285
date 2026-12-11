@@ -20,6 +20,15 @@ $libellePeriode = ['7j' => 'les 7 derniers jours', '30j' => 'les 30 derniers jou
     <article class="dashboard-kpi kpi-violet"><span>Clients actifs</span><strong><?= (int) $i['clients_actifs'] ?></strong><small><?= (int) $i['produits_disponibles'] ?> produits disponibles</small></article>
 </section>
 
+<?php if (!empty($i['notifications_activees'])): ?>
+<section class="dashboard-alerts" aria-label="Alertes opérationnelles">
+    <h2>Alertes opérationnelles</h2>
+    <?php if (!$i['stock_faible'] && !$i['commandes_retard']): ?><p class="dashboard-empty">✓ Aucune alerte à traiter.</p><?php endif; ?>
+    <?php if ($i['stock_faible_total']): ?><div class="dashboard-alert"><span aria-hidden="true">⚠</span><p><strong>Stock bas — seuil : <?= (int) $i['seuil_stock_bas'] ?> unités.</strong> <?= (int) $i['stock_faible_total'] ?> produit(s) à surveiller.</p><a href="<?= $e($base) ?>/produits?stock_bas=1">Voir la liste filtrée</a></div><?php endif; ?>
+    <?php if ($i['commandes_retard_total']): ?><div class="dashboard-alert"><span aria-hidden="true">⏱</span><p><strong><?= (int) $i['commandes_retard_total'] ?> commande(s) en attente depuis plus de 30 minutes.</strong></p><a href="<?= $e($base) ?>/commandes?en_retard=1">Voir les commandes en retard</a></div><?php endif; ?>
+</section>
+<?php endif; ?>
+
 <section class="dashboard-grid">
     <article class="dashboard-panel dashboard-chart-panel">
         <div class="dashboard-panel-heading"><div><h2>Ventes payées</h2><p>Évolution sur <?= $e($libellePeriode) ?></p></div><span class="chart-legend"><i></i> Ariary</span></div>
@@ -42,13 +51,13 @@ $libellePeriode = ['7j' => 'les 7 derniers jours', '30j' => 'les 30 derniers jou
         </div>
     </article>
     <article class="dashboard-panel">
-        <div class="dashboard-panel-heading"><div><h2>À réapprovisionner</h2><p>Produits disponibles avec un stock de 5 ou moins</p></div></div>
+        <div class="dashboard-panel-heading"><div><h2>À réapprovisionner</h2><p>Produits disponibles avec un stock de <?= (int) $i['seuil_stock_bas'] ?> ou moins</p></div></div>
         <?php if (!$i['stock_faible']): ?><p class="dashboard-empty">Aucun stock faible à signaler.</p><?php else: ?>
             <ul class="dashboard-list">
                 <?php foreach ($i['stock_faible'] as $produit): ?><li><a href="<?= $e($base) ?>/produits/<?= (int) $produit['id'] ?>"><?= $e($produit['nom']) ?></a><span class="stock-pill <?= (int) $produit['stock'] === 0 ? 'stock-empty' : '' ?>"><?= (int) $produit['stock'] ?> en stock</span></li><?php endforeach; ?>
             </ul>
         <?php endif; ?>
-        <a class="panel-link" href="<?= $e($base) ?>/produits">Voir le catalogue →</a>
+        <a class="panel-link" href="<?= $e($base) ?>/produits?stock_bas=1">Voir les produits sous le seuil →</a>
     </article>
     <article class="dashboard-panel dashboard-wide">
         <div class="dashboard-panel-heading"><div><h2>Meilleures ventes du mois</h2><p>Quantités figurant dans les commandes payées</p></div><a class="panel-link" href="<?= $e($base) ?>/commandes">Toutes les commandes →</a></div>

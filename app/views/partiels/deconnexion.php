@@ -9,6 +9,6 @@ $baseDeconnexion = rtrim(Flight::request()->base, '/');
     <form method="post" action="<?= $baseDeconnexion ?>/deconnexion">
         <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
         <span>(<?= htmlspecialchars($_SESSION['utilisateur']['role']) ?>)</span>
-        <button type="submit">Se déconnecter</button>
+        <button type="submit"><?= htmlspecialchars(tr('nav.logout'), ENT_QUOTES, 'UTF-8') ?></button>
     </form>
 <?php endif; ?>
