@@ -6,6 +6,7 @@ require_once __DIR__ . '/controllers/CompteController.php';
 require_once __DIR__ . '/controllers/ProduitController.php';
 require_once __DIR__ . '/controllers/CommandeController.php';
 require_once __DIR__ . '/controllers/TableauBordController.php';
+require_once __DIR__ . '/controllers/ProfilController.php';
 
 // Routes de lecture (Mpiaro)
 Flight::route('GET /clients', [new ClientLectureController(), 'liste']);
@@ -36,6 +37,10 @@ Flight::route('POST /commandes/@id:[0-9]+/statut', [new CommandeController(), 'c
 Flight::route('GET /commandes/@id:[0-9]+', [new CommandeController(), 'detail']);
 
 Flight::route('GET /tableau-de-bord', [new TableauBordController(), 'afficher']);
+
+Flight::route('GET /profil', [new ProfilController(), 'detail']);
+Flight::route('GET /profil/modifier', [new ProfilController(), 'modifier']);
+Flight::route('POST /profil', [new ProfilController(), 'enregistrer']);
 
 // Inscription, connexion, déconnexion (Mpiaro)
 Flight::route('GET /inscription',  [new CompteController(), 'formulaireInscription']);

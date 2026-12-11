@@ -54,4 +54,35 @@ class UtilisateurRepository
 
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
+
+    public function trouverProfil(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT u.id, u.nom_utilisateur, u.email, u.mot_de_passe_hash, r.nom AS role
+             FROM utilisateur u JOIN role r ON r.id = u.role_id WHERE u.id = :id'
+        );
+        $stmt->execute([':id' => $id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function emailUtiliseParAutre(string $email, int $id): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM utilisateur WHERE email = :email AND id != :id');
+        $stmt->execute([':email' => $email, ':id' => $id]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    public function mettreAJourProfil(int $id, string $nom, string $email, ?string $hash): void
+    {
+        if ($hash === null) {
+            $stmt = $this->pdo->prepare('UPDATE utilisateur SET nom_utilisateur = :nom, email = :email WHERE id = :id');
+            $stmt->execute([':nom' => $nom, ':email' => $email, ':id' => $id]);
+            return;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'UPDATE utilisateur SET nom_utilisateur = :nom, email = :email, mot_de_passe_hash = :hash WHERE id = :id'
+        );
+        $stmt->execute([':nom' => $nom, ':email' => $email, ':hash' => $hash, ':id' => $id]);
+    }
 }
