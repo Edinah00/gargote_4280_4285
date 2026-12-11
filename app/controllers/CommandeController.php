@@ -16,22 +16,33 @@ class CommandeController
         $utilisateur = Autorisation::utilisateur();
         $role = $this->role();
         $utilisateurId = $role === 'utilisateur' ? (int) $utilisateur['id'] : null;
-        $total = $this->repo->compter($utilisateurId);
+        $recherche = liste_texte('q');
+        $statut = liste_choix('statut', ['en_cours', 'servie', 'payee', 'annulee']);
+        $dateDebut = liste_date('date_debut');
+        $dateFin = liste_date('date_fin');
+        if ($dateDebut !== '' && $dateFin !== '' && $dateDebut > $dateFin) {
+            $dateDebut = '';
+            $dateFin = '';
+        }
+        $tri = liste_choix('tri', ['numero', 'date', 'client', 'statut', 'total'], 'date');
+        $ordre = liste_choix('ordre', ['asc', 'desc'], 'desc');
+        $filtres = ['q' => $recherche, 'statut' => $statut, 'date_debut' => $dateDebut, 'date_fin' => $dateFin];
+        $criteres = $filtres + ['tri' => $tri, 'ordre' => $ordre];
+        $total = $this->repo->compter($utilisateurId, $filtres);
         $nbPages = max(1, (int) ceil($total / self::PAR_PAGE));
-        $pageDemandee = filter_var(
-            Flight::request()->query->page ?? 1,
-            FILTER_VALIDATE_INT,
-            ['options' => ['default' => 1, 'min_range' => 1]]
-        );
+        $pageDemandee = filter_var(liste_get('page'), FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1]]);
         $page = min((int) $pageDemandee, $nbPages);
 
         Flight::render('commandes/liste', [
-            'commandes' => $this->repo->liste($page, self::PAR_PAGE, $utilisateurId),
+            'commandes' => $this->repo->liste($page, self::PAR_PAGE, $utilisateurId, $criteres),
             'total' => $total,
             'page' => $page,
             'nbPages' => $nbPages,
             'base' => $this->base(),
             'peutCreer' => in_array($role, ['utilisateur', 'gestionnaire'], true),
+            'criteres' => $criteres,
+            'recherche' => $recherche,
+            'filtresActifs' => $recherche !== '' || $statut !== '' || $dateDebut !== '' || $dateFin !== '',
         ]);
     }
 
@@ -47,6 +58,9 @@ class CommandeController
     {
         $donnees = $this->donneesFormulaire();
         $this->verifierCsrf($donnees['csrf']);
+        if (!$this->consommerJetonCommande($donnees['jeton_commande'])) {
+            return;
+        }
         $old = ['client_id' => $donnees['client_id'], 'quantites' => $donnees['old_quantites']];
         $clientId = filter_var($donnees['client_id'], FILTER_VALIDATE_INT);
         if ($clientId === false || $clientId < 1) {
@@ -159,6 +173,7 @@ class CommandeController
             'old' => $old,
             'errors' => $errors,
             'csrf' => $_SESSION['csrf'],
+            'jetonCommande' => $this->creerJetonCommande(),
             'base' => $this->base(),
         ]);
     }
@@ -186,6 +201,7 @@ class CommandeController
         $data = Flight::request()->data;
         $clientId = $data->client_id ?? '';
         $csrf = $data->csrf ?? '';
+        $jetonCommande = $data->jeton_commande ?? '';
         $quantites = $data->quantites ?? [];
         $oldQuantites = [];
         if (is_array($quantites)) {
@@ -196,6 +212,7 @@ class CommandeController
         return [
             'client_id' => is_scalar($clientId) ? (string) $clientId : '',
             'csrf' => is_scalar($csrf) ? (string) $csrf : '',
+            'jeton_commande' => is_scalar($jetonCommande) ? (string) $jetonCommande : '',
             'quantites' => is_array($quantites) ? $quantites : [],
             'old_quantites' => $oldQuantites,
         ];
@@ -228,6 +245,30 @@ class CommandeController
         if (empty($_SESSION['csrf'])) {
             $_SESSION['csrf'] = bin2hex(random_bytes(16));
         }
+    }
+
+    private function creerJetonCommande(): string
+    {
+        if (!isset($_SESSION['jetons_commande']) || !is_array($_SESSION['jetons_commande'])) {
+            $_SESSION['jetons_commande'] = [];
+        }
+        $jeton = bin2hex(random_bytes(32));
+        $_SESSION['jetons_commande'][$jeton] = true;
+        while (count($_SESSION['jetons_commande']) > 10) {
+            array_shift($_SESSION['jetons_commande']);
+        }
+        return $jeton;
+    }
+
+    private function consommerJetonCommande(string $jeton): bool
+    {
+        if ($jeton === '' || empty($_SESSION['jetons_commande'][$jeton])) {
+            $_SESSION['flash'] = 'Cette commande est déjà enregistrée';
+            Flight::redirect('/commandes');
+            return false;
+        }
+        unset($_SESSION['jetons_commande'][$jeton]);
+        return true;
     }
 
     private function role(): string

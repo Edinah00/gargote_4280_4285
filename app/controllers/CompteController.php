@@ -22,17 +22,19 @@ class CompteController
     public function inscrire(): void
     {
         $data = Flight::request()->data;
+        $csrf = $this->chaine($data->csrf ?? '');
 
-        if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($data->csrf ?? ''))) {
+        $sessionCsrf = (string) ($_SESSION['csrf'] ?? '');
+        if ($sessionCsrf === '' || !hash_equals($sessionCsrf, $csrf)) {
             Flight::halt(403, 'Requête invalide');
         }
 
         $old = [
-            'nom_utilisateur' => trim($data->nom_utilisateur ?? ''),
-            'email'           => mb_strtolower(trim($data->email ?? '')),
+            'nom_utilisateur' => trim($this->chaine($data->nom_utilisateur ?? '')),
+            'email'           => mb_strtolower(trim($this->chaine($data->email ?? ''))),
         ];
-        $mdp          = (string) ($data->mot_de_passe ?? '');
-        $confirmation = (string) ($data->confirmation ?? '');
+        $mdp          = $this->chaine($data->mot_de_passe ?? '');
+        $confirmation = $this->chaine($data->confirmation ?? '');
 
         $errors = $this->valider($old, $mdp, $confirmation);
         if ($errors) {
@@ -85,7 +87,7 @@ class CompteController
             $errors['mot_de_passe'] = 'Mot de passe trop long (72 octets maximum).';
         }
 
-        if (!hash_equals($mdp, $confirmation)) {
+        if ($confirmation === '' || !hash_equals($mdp, $confirmation)) {
             $errors['confirmation'] = 'Les deux mots de passe sont différents.';
         }
 
@@ -108,20 +110,34 @@ class CompteController
         // GET /connexion
     public function formulaireConnexion(): void
     {
-        $this->afficherConnexion('', null, null);
+        $this->afficherConnexion('', []);
     }
 
     // POST /connexion
     public function connecter(): void
     {
         $data = Flight::request()->data;
+        $csrf = $this->chaine($data->csrf ?? '');
 
-        if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($data->csrf ?? ''))) {
+        $sessionCsrf = (string) ($_SESSION['csrf'] ?? '');
+        if ($sessionCsrf === '' || !hash_equals($sessionCsrf, $csrf)) {
             Flight::halt(403, 'Requête invalide');
         }
 
-        $email = mb_strtolower(trim($data->email ?? ''));
-        $mdp   = (string) ($data->mot_de_passe ?? '');
+        $email = mb_strtolower(trim($this->chaine($data->email ?? '')));
+        $mdp   = $this->chaine($data->mot_de_passe ?? '');
+
+        $errors = [];
+        if ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Adresse e-mail invalide.';
+        }
+        if ($mdp === '') {
+            $errors['mot_de_passe'] = 'E-mail ou mot de passe incorrect.';
+        }
+        if ($errors) {
+            $this->afficherConnexion($email, $errors);
+            return;
+        }
 
         $utilisateur = $this->repo->trouverParEmail($email);
 
@@ -131,9 +147,7 @@ class CompteController
         $ok   = password_verify($mdp, $hash);
 
         if ($utilisateur === null || !$ok) {
-            // Même message dans tous les cas d'échec
-            $_SESSION['erreur'] = 'E-mail ou mot de passe incorrect.';
-            Flight::redirect('/connexion');
+            $this->afficherConnexion($email, ['mot_de_passe' => 'E-mail ou mot de passe incorrect.']);
             return;
         }
 
@@ -150,18 +164,22 @@ class CompteController
         Flight::redirect('/clients');
     }
 
-    private function afficherConnexion(string $email, ?string $erreur, ?string $flash): void
+    private function afficherConnexion(string $email, array $errors): void
     {
         if (empty($_SESSION['csrf'])) {
             $_SESSION['csrf'] = bin2hex(random_bytes(16));
         }
         Flight::render('auth/connexion', [
             'email'  => $email,
-            'erreur' => $erreur,
-            'flash'  => $flash,
+            'errors' => $errors,
             'csrf'   => $_SESSION['csrf'],
             'base'   => rtrim(Flight::request()->base, '/'),
         ]);
+    }
+
+    private function chaine($valeur): string
+    {
+        return is_scalar($valeur) ? (string) $valeur : '';
     }
 
         // POST /deconnexion
@@ -169,7 +187,9 @@ class CompteController
     {
         $data = Flight::request()->data;
 
-        if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($data->csrf ?? ''))) {
+        $sessionCsrf = (string) ($_SESSION['csrf'] ?? '');
+        $csrf = $this->chaine($data->csrf ?? '');
+        if ($sessionCsrf === '' || !hash_equals($sessionCsrf, $csrf)) {
             Flight::halt(403, 'Requête invalide');
         }
 

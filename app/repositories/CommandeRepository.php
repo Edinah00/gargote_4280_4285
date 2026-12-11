@@ -5,44 +5,97 @@ class CommandeRepository
 {
     private PDO $pdo;
 
-    public function __construct()
+    public function __construct(?PDO $pdo = null)
     {
-        $this->pdo = Flight::db();
+        $this->pdo = $pdo ?? Flight::db();
     }
 
-    public function compter(?int $utilisateurId = null): int
+    public function compter(?int $utilisateurId = null, array $criteres = []): int
     {
-        $sql = 'SELECT COUNT(*) FROM commande';
-        if ($utilisateurId !== null) {
-            $sql .= ' WHERE utilisateur_id = :utilisateur_id';
-        }
-        $stmt = $this->pdo->prepare($sql);
-        if ($utilisateurId !== null) {
-            $stmt->bindValue(':utilisateur_id', $utilisateurId, PDO::PARAM_INT);
-        }
+        [$conditions, $parametres] = $this->conditions($utilisateurId, $criteres);
+        $stmt = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM commande c INNER JOIN client cl ON cl.id = c.client_id WHERE ' . implode(' AND ', $conditions)
+        );
+        $this->lierParametres($stmt, $parametres);
         $stmt->execute();
         return (int) $stmt->fetchColumn();
     }
 
-    public function liste(int $page, int $parPage = 10, ?int $utilisateurId = null): array
+    public function liste(int $page, int $parPage = 10, ?int $utilisateurId = null, array $criteres = []): array
     {
-        $sql = 'SELECT c.id, c.commande_le, c.statut, c.total,
-                       cl.nom AS client_nom, u.nom_utilisateur AS utilisateur_nom
-                FROM commande c
-                INNER JOIN client cl ON cl.id = c.client_id
-                INNER JOIN utilisateur u ON u.id = c.utilisateur_id';
-        if ($utilisateurId !== null) {
-            $sql .= ' WHERE c.utilisateur_id = :utilisateur_id';
-        }
-        $sql .= ' ORDER BY c.commande_le DESC, c.id DESC LIMIT :limite OFFSET :decalage';
+        [$sql, $parametres] = $this->requeteListe($utilisateurId, $criteres);
+        $sql .= ' LIMIT :limite OFFSET :decalage';
         $stmt = $this->pdo->prepare($sql);
-        if ($utilisateurId !== null) {
-            $stmt->bindValue(':utilisateur_id', $utilisateurId, PDO::PARAM_INT);
-        }
+        $this->lierParametres($stmt, $parametres);
         $stmt->bindValue(':limite', $parPage, PDO::PARAM_INT);
         $stmt->bindValue(':decalage', ($page - 1) * $parPage, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    public function expliquerListe(?int $utilisateurId = null, array $criteres = []): array
+    {
+        [$sql, $parametres] = $this->requeteListe($utilisateurId, $criteres);
+        $stmt = $this->pdo->prepare('EXPLAIN QUERY PLAN ' . $sql . ' LIMIT 10 OFFSET 0');
+        $this->lierParametres($stmt, $parametres);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    private function requeteListe(?int $utilisateurId, array $criteres): array
+    {
+        [$conditions, $parametres] = $this->conditions($utilisateurId, $criteres);
+        $tris = [
+            'numero' => 'c.id', 'date' => 'c.commande_le', 'client' => 'cl.nom',
+            'statut' => 'c.statut', 'total' => 'c.total',
+        ];
+        $colonne = $tris[$criteres['tri'] ?? 'date'] ?? $tris['date'];
+        $ordre = ($criteres['ordre'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
+        $sql = 'SELECT c.id, c.commande_le, c.statut, c.total,
+                       cl.nom AS client_nom, u.nom_utilisateur AS utilisateur_nom
+                FROM commande c
+                INNER JOIN client cl ON cl.id = c.client_id
+                INNER JOIN utilisateur u ON u.id = c.utilisateur_id
+                WHERE ' . implode(' AND ', $conditions) . '
+                ORDER BY ' . $colonne . ' ' . $ordre . ', c.id ' . $ordre;
+        return [$sql, $parametres];
+    }
+
+    private function conditions(?int $utilisateurId, array $criteres): array
+    {
+        $conditions = [];
+        $parametres = [];
+        if ($utilisateurId !== null) {
+            $conditions[] = 'c.utilisateur_id = :utilisateur_id';
+            $parametres[':utilisateur_id'] = $utilisateurId;
+        }
+        if (($criteres['q'] ?? '') !== '') {
+            $conditions[] = "(CAST(c.id AS TEXT) LIKE :numero ESCAPE '\\' OR cl.nom LIKE :client ESCAPE '\\')";
+            $like = liste_like((string) $criteres['q']);
+            $parametres[':numero'] = $like;
+            $parametres[':client'] = $like;
+        }
+        $statuts = ['en_cours', 'servie', 'payee', 'annulee'];
+        if (isset($criteres['statut']) && in_array($criteres['statut'], $statuts, true)) {
+            $conditions[] = 'c.statut = :statut';
+            $parametres[':statut'] = $criteres['statut'];
+        }
+        if (!empty($criteres['date_debut'])) {
+            $conditions[] = 'c.commande_le >= :date_debut';
+            $parametres[':date_debut'] = $criteres['date_debut'];
+        }
+        if (!empty($criteres['date_fin'])) {
+            $conditions[] = 'c.commande_le < :date_fin_exclusive';
+            $parametres[':date_fin_exclusive'] = (new DateTimeImmutable($criteres['date_fin']))->modify('+1 day')->format('Y-m-d');
+        }
+        return [$conditions ?: ['1 = 1'], $parametres];
+    }
+
+    private function lierParametres(PDOStatement $stmt, array $parametres): void
+    {
+        foreach ($parametres as $nom => $valeur) {
+            $stmt->bindValue($nom, $valeur, is_int($valeur) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
     }
 
     public function trouver(int $id): ?array
@@ -116,8 +169,9 @@ class CommandeRepository
             'SELECT p.id, p.nom, p.prix, p.stock, p.disponible, p.supprime_le,
                     cat.nom AS categorie
              FROM produit p LEFT JOIN categorie cat ON cat.id = p.categorie_id
-             WHERE (p.supprime_le IS NULL AND p.disponible = 1)
-                OR p.id IN (SELECT produit_id FROM ligne_commande WHERE commande_id = :commande_id)
+             WHERE p.supprime_le IS NULL
+               AND (p.disponible = 1
+                    OR p.id IN (SELECT produit_id FROM ligne_commande WHERE commande_id = :commande_id))
              ORDER BY p.nom'
         );
         $stmt->execute([':commande_id' => $commandeId]);
@@ -132,12 +186,13 @@ class CommandeRepository
             $lignes = $this->preparerLignes($quantites);
             $total = $this->calculerTotal($lignes);
             $stmt = $this->pdo->prepare(
-                "INSERT INTO commande (client_id, utilisateur_id, statut, total)
-                 VALUES (:client_id, :utilisateur_id, 'en_cours', :total)"
+                "INSERT INTO commande (client_id, utilisateur_id, commande_le, statut, total)
+                 VALUES (:client_id, :utilisateur_id, :commande_le, 'en_cours', :total)"
             );
             $stmt->execute([
                 ':client_id' => $clientId,
                 ':utilisateur_id' => $utilisateurId,
+                ':commande_le' => date('Y-m-d H:i:s'),
                 ':total' => $total,
             ]);
             $commandeId = (int) $this->pdo->lastInsertId();

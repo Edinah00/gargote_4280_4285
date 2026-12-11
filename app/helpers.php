@@ -1,2 +1,70 @@
 <?php
 function e($v) { return htmlspecialchars($v ?? '', ENT_QUOTES, 'UTF-8'); }
+
+function liste_get(string $nom): string
+{
+    $valeur = Flight::request()->query->$nom ?? '';
+    return is_scalar($valeur) ? trim((string) $valeur) : '';
+}
+
+function liste_texte(string $nom, int $maximum = 100): string
+{
+    $valeur = liste_get($nom);
+    return mb_substr($valeur, 0, $maximum, 'UTF-8');
+}
+
+function liste_entier(string $nom): ?int
+{
+    $valeur = liste_get($nom);
+    if ($valeur === '' || !preg_match('/^[0-9]+$/', $valeur)) {
+        return null;
+    }
+    $entier = filter_var($valeur, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    return $entier === false ? null : $entier;
+}
+
+function liste_date(string $nom): string
+{
+    $valeur = liste_get($nom);
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $valeur, $m)
+        || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+        return '';
+    }
+    return $valeur;
+}
+
+function liste_choix(string $nom, array $choix, string $defaut = ''): string
+{
+    $valeur = liste_get($nom);
+    return in_array($valeur, $choix, true) ? $valeur : $defaut;
+}
+
+/** Retourne un attribut href déjà échappé et conserve les critères validés. */
+function liste_url(string $base, string $chemin, array $parametres = []): string
+{
+    $parametres = array_filter($parametres, static fn($v) => $v !== null && $v !== '');
+    $url = rtrim($base, '/') . $chemin;
+    if ($parametres) {
+        $url .= '?' . http_build_query($parametres, '', '&', PHP_QUERY_RFC3986);
+    }
+    return htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+}
+
+function liste_url_page(string $base, string $chemin, array $criteres, int $page): string
+{
+    $criteres['page'] = $page;
+    return liste_url($base, $chemin, $criteres);
+}
+
+function liste_url_tri(string $base, string $chemin, array $criteres, string $colonne, string $tri, string $ordre): string
+{
+    $criteres['ordre'] = ($tri === $colonne && $ordre === 'asc') ? 'desc' : 'asc';
+    $criteres['tri'] = $colonne;
+    unset($criteres['page']);
+    return liste_url($base, $chemin, $criteres);
+}
+
+function liste_like(string $valeur): string
+{
+    return '%' . strtr($valeur, ['\\' => '\\\\', '%' => '\\%', '_' => '\\_']) . '%';
+}

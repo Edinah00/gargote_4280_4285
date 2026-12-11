@@ -7,6 +7,9 @@ $errors = $errors ?? [];
 $clients = $clients ?? [];
 $produits = $produits ?? [];
 $base = $base ?? '';
+$quantitesErreurs = $errors['quantites'] ?? null;
+$produitIdsAffiches = array_map(static fn($p) => (string) $p['id'], $produits);
+$erreurQuantitesSansChamp = is_array($quantitesErreurs) && (bool) array_diff(array_keys($quantitesErreurs), $produitIdsAffiches);
 ?>
 <p><a class="button button-secondary button-small" href="<?= $e($base) ?>/commandes">&larr; Retour aux commandes</a></p>
 
@@ -16,12 +19,13 @@ $base = $base ?? '';
     <p class="muted-copy">Choisissez un client, puis indiquez les produits et quantités.</p>
 </div>
 
-<?php if (!empty($errors['general'])): ?>
+<?php if (!empty($errors['general']) && (!isset($errors['quantites']) || !$produits)): ?>
     <p class="form-error" role="alert"><?= $e($errors['general']) ?></p>
 <?php endif; ?>
 
 <form class="order-form" method="post" action="<?= $e($base) ?>/commandes">
     <?php if (isset($csrf)): ?><input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><?php endif; ?>
+    <input type="hidden" name="jeton_commande" value="<?= $e($jetonCommande) ?>">
 
     <section class="order-section" aria-labelledby="client-heading">
         <div class="section-title">
@@ -29,7 +33,7 @@ $base = $base ?? '';
             <div><h2 id="client-heading">Client</h2><p>Sélectionnez le client associé à cette commande.</p></div>
         </div>
         <label for="client_id">Client <span aria-hidden="true">*</span></label>
-        <select id="client_id" name="client_id" required aria-describedby="client-error">
+        <select id="client_id" name="client_id" required<?= isset($errors['client_id']) ? ' aria-invalid="true" aria-describedby="client-error"' : '' ?>>
             <option value="">Choisir un client</option>
             <?php foreach ($clients as $client): ?>
                 <option value="<?= (int) $client['id'] ?>" <?= (string) ($old['client_id'] ?? '') === (string) $client['id'] ? 'selected' : '' ?>>
@@ -48,7 +52,8 @@ $base = $base ?? '';
         <?php if (!$produits): ?>
             <p class="empty-state">Aucun produit disponible pour le moment.</p>
         <?php else: ?>
-            <div class="order-product-list">
+            <?php $erreurQuantitesGenerale = isset($errors['quantites']) && (!is_array($errors['quantites']) || !$errors['quantites'] || $erreurQuantitesSansChamp); $texteErreurQuantites = is_string($errors['quantites'] ?? null) ? $errors['quantites'] : ($erreurQuantitesGenerale ? ($errors['general'] ?? '') : ''); $erreurQuantitesGenerale = $erreurQuantitesGenerale && $texteErreurQuantites !== ''; ?>
+            <div class="order-product-list" role="group" aria-labelledby="items-heading"<?= $erreurQuantitesGenerale ? ' aria-describedby="quantites-general-error"' : '' ?>>
                 <?php foreach ($produits as $produit): ?>
                     <?php $produitId = (string) $produit['id']; $quantite = $old['quantites'][$produitId] ?? ''; ?>
                     <div class="order-product-row">
@@ -59,13 +64,14 @@ $base = $base ?? '';
                         <div class="product-price"><?= number_format((int) $produit['prix'], 0, ',', ' ') ?> Ar</div>
                         <div class="quantity-field">
                             <label for="quantite-<?= (int) $produit['id'] ?>">Quantité</label>
-                            <input id="quantite-<?= (int) $produit['id'] ?>" type="number" name="quantites[<?= (int) $produit['id'] ?>]" min="0" step="1" value="<?= $e($quantite) ?>" inputmode="numeric">
-                            <?php if (isset($errors['quantites'][$produitId])): ?><small class="erreur-champ" role="alert"><?= $e($errors['quantites'][$produitId]) ?></small><?php endif; ?>
+                            <?php $erreurQuantite = is_array($errors['quantites'] ?? null) ? ($errors['quantites'][$produitId] ?? null) : null; ?>
+                            <input id="quantite-<?= (int) $produit['id'] ?>" type="number" name="quantites[<?= (int) $produit['id'] ?>]" min="0" max="99" step="1" value="<?= $e($quantite) ?>" inputmode="numeric"<?= $erreurQuantite !== null ? ' aria-invalid="true" aria-describedby="quantite-error-' . (int) $produit['id'] . '"' : ($erreurQuantitesGenerale ? ' aria-invalid="true" aria-describedby="quantites-general-error"' : '') ?>>
+                            <?php if ($erreurQuantite !== null): ?><small class="erreur-champ" id="quantite-error-<?= (int) $produit['id'] ?>" role="alert"><?= $e($erreurQuantite) ?></small><?php endif; ?>
                         </div>
                     </div>
                 <?php endforeach; ?>
             </div>
-            <?php if (isset($errors['quantites']) && !is_array($errors['quantites'])): ?><small class="erreur-champ" role="alert"><?= $e($errors['quantites']) ?></small><?php endif; ?>
+            <?php if ($erreurQuantitesGenerale && $texteErreurQuantites !== ''): ?><small class="erreur-champ" id="quantites-general-error" role="alert"><?= $e($texteErreurQuantites) ?></small><?php endif; ?>
         <?php endif; ?>
     </section>
 

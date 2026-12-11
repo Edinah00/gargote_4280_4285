@@ -1,16 +1,7 @@
 <?php
 $titrePage = 'Produits';
 include __DIR__ . '/../partiels/entete.php';
-$criteres = [
-    'q' => $recherche,
-    'categorie' => $categorieId ?? '',
-    'disponibilite' => $disponibilite,
-    'tri' => $tri,
-    'ordre' => $ordre,
-];
-$urlPage = static function (int $numero) use ($base, $criteres): string {
-    return $base . '/produits?' . http_build_query($criteres + ['page' => $numero]);
-};
+$urlPage = static fn(int $numero): string => liste_url_page($base, '/produits', $criteres, $numero);
 ?>
 <div class="page-heading">
     <div>
@@ -20,16 +11,17 @@ $urlPage = static function (int $numero) use ($base, $criteres): string {
     <?php if ($peutModifier): ?>
         <a class="button" href="<?= htmlspecialchars($base) ?>/produits/nouveau">Nouveau produit</a>
     <?php endif; ?>
+    <?php if (!empty($peutVoirCorbeille)): ?><a class="button button-secondary" href="<?= htmlspecialchars($base) ?>/produits/supprimes">Produits supprimés</a><?php endif; ?>
 </div>
 
 <form class="filter-form" method="get" action="<?= htmlspecialchars($base) ?>/produits">
     <div class="filter-field filter-search">
         <label for="q">Rechercher un produit</label>
-        <input type="search" id="q" name="q" value="<?= htmlspecialchars($recherche, ENT_QUOTES, 'UTF-8') ?>" placeholder="Ex. : riz, boisson…">
+        <input type="search" id="q" name="q" data-recherche-auto value="<?= htmlspecialchars($recherche, ENT_QUOTES, 'UTF-8') ?>" placeholder="Ex. : riz, boisson…">
     </div>
     <div class="filter-field">
-        <label for="categorie">Catégorie</label>
-        <select id="categorie" name="categorie">
+        <label for="categorie_id">Catégorie</label>
+        <select id="categorie_id" name="categorie_id">
             <option value="">Toutes les catégories</option>
             <?php foreach ($categories as $categorie): ?>
                 <option value="<?= (int) $categorie['id'] ?>" <?= $categorieId === (int) $categorie['id'] ? 'selected' : '' ?>><?= htmlspecialchars($categorie['nom'], ENT_QUOTES, 'UTF-8') ?></option>
@@ -37,11 +29,11 @@ $urlPage = static function (int $numero) use ($base, $criteres): string {
         </select>
     </div>
     <div class="filter-field">
-        <label for="disponibilite">Disponibilité</label>
-        <select id="disponibilite" name="disponibilite">
+        <label for="disponible">Disponibilité</label>
+        <select id="disponible" name="disponible">
             <option value="">Toutes</option>
-            <option value="disponible" <?= $disponibilite === 'disponible' ? 'selected' : '' ?>>Disponible</option>
-            <option value="indisponible" <?= $disponibilite === 'indisponible' ? 'selected' : '' ?>>Indisponible</option>
+            <option value="1" <?= $disponibilite === '1' ? 'selected' : '' ?>>Disponible</option>
+            <option value="0" <?= $disponibilite === '0' ? 'selected' : '' ?>>Indisponible</option>
         </select>
     </div>
     <div class="filter-field">
@@ -49,6 +41,7 @@ $urlPage = static function (int $numero) use ($base, $criteres): string {
         <select id="tri" name="tri">
             <option value="nom" <?= $tri === 'nom' ? 'selected' : '' ?>>Nom</option>
             <option value="prix" <?= $tri === 'prix' ? 'selected' : '' ?>>Prix</option>
+            <option value="stock" <?= $tri === 'stock' ? 'selected' : '' ?>>Stock</option>
             <option value="categorie" <?= $tri === 'categorie' ? 'selected' : '' ?>>Catégorie</option>
         </select>
     </div>
@@ -60,8 +53,8 @@ $urlPage = static function (int $numero) use ($base, $criteres): string {
         </select>
     </div>
     <div class="filter-actions">
-        <button type="submit">Appliquer</button>
-        <a class="button button-secondary button-small" href="<?= htmlspecialchars($base) ?>/produits">Effacer</a>
+        <button type="submit">Filtrer</button>
+        <a class="button button-secondary button-small" href="<?= liste_url($base, '/produits') ?>">Réinitialiser</a>
     </div>
 </form>
 
@@ -69,13 +62,22 @@ $urlPage = static function (int $numero) use ($base, $criteres): string {
 
 <?php if (!$produits): ?>
     <div class="empty-state">
-        <h2>Aucun produit trouvé</h2>
-        <p>Essayez d'autres termes ou modifiez les filtres.</p>
+        <?php if ($filtresActifs): ?>
+            <h2>Aucun résultat pour ces critères</h2>
+            <p><a href="<?= liste_url($base, '/produits') ?>">Réinitialiser les critères</a></p>
+        <?php else: ?>
+            <h2>Aucun produit pour le moment</h2>
+        <?php endif; ?>
     </div>
 <?php else: ?>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th>Disponibilité</th><?php if ($peutModifier): ?><th>Actions</th><?php endif; ?></tr></thead>
+            <thead><tr>
+                <?php foreach (['nom' => 'Produit', 'categorie' => 'Catégorie', 'prix' => 'Prix', 'stock' => 'Stock'] as $colonne => $libelle): ?>
+                    <th scope="col" aria-sort="<?= $tri === $colonne ? ($ordre === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a href="<?= liste_url_tri($base, '/produits', $criteres, $colonne, $tri, $ordre) ?>"><?= $libelle ?><?= $tri === $colonne ? ($ordre === 'asc' ? ' ▲' : ' ▼') : '' ?></a></th>
+                <?php endforeach; ?>
+                <th scope="col">Disponibilité</th><?php if ($peutModifier): ?><th scope="col">Actions</th><?php endif; ?>
+            </tr></thead>
             <tbody>
             <?php foreach ($produits as $produit): ?>
                 <tr>
@@ -84,7 +86,7 @@ $urlPage = static function (int $numero) use ($base, $criteres): string {
                     <td><?= number_format((int) $produit['prix'], 0, ',', ' ') ?> Ar</td>
                     <td><?= (int) $produit['stock'] ?></td>
                     <td><span class="availability <?= (int) $produit['disponible'] === 1 ? 'is-available' : 'is-unavailable' ?>"><?= (int) $produit['disponible'] === 1 ? 'Disponible' : 'Indisponible' ?></span></td>
-                    <?php if ($peutModifier): ?><td><a href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>/modifier">Modifier</a></td><?php endif; ?>
+                    <?php if ($peutModifier): ?><td><a href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>/modifier">Modifier</a> · <a href="<?= htmlspecialchars($base) ?>/produits/<?= (int) $produit['id'] ?>/supprimer">Supprimer</a></td><?php endif; ?>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -92,9 +94,9 @@ $urlPage = static function (int $numero) use ($base, $criteres): string {
     </div>
     <?php if ($nbPages > 1): ?>
         <nav class="pagination" aria-label="Pagination des produits">
-            <?php if ($page > 1): ?><a href="<?= htmlspecialchars($urlPage($page - 1), ENT_QUOTES, 'UTF-8') ?>">&larr; Précédent</a><?php endif; ?>
+            <?php if ($page > 1): ?><a href="<?= $urlPage($page - 1) ?>">&larr; Précédent</a><?php endif; ?>
             <span>Page <?= (int) $page ?> sur <?= (int) $nbPages ?></span>
-            <?php if ($page < $nbPages): ?><a href="<?= htmlspecialchars($urlPage($page + 1), ENT_QUOTES, 'UTF-8') ?>">Suivant &rarr;</a><?php endif; ?>
+            <?php if ($page < $nbPages): ?><a href="<?= $urlPage($page + 1) ?>">Suivant &rarr;</a><?php endif; ?>
         </nav>
     <?php endif; ?>
 <?php endif; ?>

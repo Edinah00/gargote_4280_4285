@@ -11,6 +11,7 @@ $libelles = [
 <p><a class="button button-secondary" href="<?= $base ?>/clients">&larr; Retour à la liste</a></p>
 
 <h1><?= htmlspecialchars($client['nom']) ?></h1>
+<?php if (!empty($peutSupprimer)): ?><p><a class="button button-danger" href="<?= htmlspecialchars($base) ?>/clients/<?= (int) $client['id'] ?>/supprimer">Supprimer le client</a></p><?php endif; ?>
 
 <dl>
     <dt>E-mail</dt>

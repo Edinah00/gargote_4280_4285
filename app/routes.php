@@ -8,6 +8,9 @@ require_once __DIR__ . '/controllers/CommandeController.php';
 
 // Routes de lecture (Mpiaro)
 Flight::route('GET /clients', [new ClientLectureController(), 'liste']);
+Flight::route('GET /clients/supprimes', [new ClientController(), 'listeSupprimes']);
+Flight::route('GET /clients/@id:[0-9]+/supprimer-definitivement', [new ClientController(), 'confirmerSuppressionDefinitive']);
+Flight::route('POST /clients/@id:[0-9]+/supprimer-definitivement', [new ClientController(), 'supprimerDefinitivement']);
 // avant la route /clients/@id de Mpiaro
 Flight::route('GET /clients/nouveau', [new ClientController(), 'nouveau']);
 Flight::route('POST /clients', [new ClientController(), 'creer']);
@@ -19,8 +22,13 @@ Flight::route('POST /clients/@id:[0-9]+/supprimer', [new ClientController(), 'su
 
 // Produits : la route /nouveau précède les routes avec identifiant.
 Flight::route('GET /produits', [new ProduitController(), 'liste']);
+Flight::route('GET /produits/supprimes', [new ProduitController(), 'listeSupprimes']);
 Flight::route('GET /produits/nouveau', [new ProduitController(), 'nouveau']);
 Flight::route('POST /produits', [new ProduitController(), 'creer']);
+Flight::route('GET /produits/@id:[0-9]+/supprimer', [new ProduitController(), 'confirmerSuppression']);
+Flight::route('POST /produits/@id:[0-9]+/supprimer', [new ProduitController(), 'supprimer']);
+Flight::route('GET /produits/@id:[0-9]+/supprimer-definitivement', [new ProduitController(), 'confirmerSuppressionDefinitive']);
+Flight::route('POST /produits/@id:[0-9]+/supprimer-definitivement', [new ProduitController(), 'supprimerDefinitivement']);
 Flight::route('GET /produits/@id:[0-9]+/modifier', [new ProduitController(), 'modifier']);
 Flight::route('POST /produits/@id:[0-9]+', [new ProduitController(), 'mettreAJour']);
 Flight::route('GET /produits/@id:[0-9]+', [new ProduitController(), 'detail']);

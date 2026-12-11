@@ -8,13 +8,15 @@
         <label for="email">Adresse e-mail</label><br>
         <input type="email" id="email" name="email"
                value="<?= htmlspecialchars($email) ?>"
-               autocomplete="email" required>
+               autocomplete="email" maxlength="150" required<?= isset($errors['email']) ? ' aria-invalid="true" aria-describedby="email-error"' : '' ?>>
+        <?php if (isset($errors['email'])): ?><br><small class="erreur-champ" id="email-error" role="alert"><?= htmlspecialchars($errors['email'], ENT_QUOTES, 'UTF-8') ?></small><?php endif; ?>
     </p>
 
     <p>
         <label for="mot_de_passe">Mot de passe</label><br>
         <input type="password" id="mot_de_passe" name="mot_de_passe"
-               autocomplete="current-password" required>
+               autocomplete="current-password" required<?= isset($errors['mot_de_passe']) ? ' aria-invalid="true" aria-describedby="mot_de_passe-error"' : '' ?>>
+        <?php if (isset($errors['mot_de_passe'])): ?><br><small class="erreur-champ" id="mot_de_passe-error" role="alert"><?= htmlspecialchars($errors['mot_de_passe'], ENT_QUOTES, 'UTF-8') ?></small><?php endif; ?>
     </p>
 
     <button type="submit">Se connecter</button>
