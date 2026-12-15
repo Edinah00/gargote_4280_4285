@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set +H
 set -euo pipefail
 
 racine="$(cd "$(dirname "$0")/.." && pwd)"
@@ -50,7 +51,7 @@ verifier_page() {
         cat "$reponse"
         return 1
     fi
-    if rg -ni 'Stack trace|/home/|PDOException|SELECT' "$reponse" >/dev/null; then
+    if grep -Eqi 'Stack trace|/home/|PDOException|SELECT' "$reponse"; then
         echo "FAIL $chemin : détail technique visible"
         cat "$reponse"
         return 1

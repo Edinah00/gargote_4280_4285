@@ -96,7 +96,7 @@ class UtilisateurAdminController
 
         try {
             $this->repo->mettreAJourCompteAdmin($id, $old['nom_utilisateur'], $old['email'], (int) $roleId, $compte['email']);
-        } catch (PDOException $e) {
+        } catch (ConflitEmailException $e) {
             formulaire_stocker_erreurs('utilisateur:modifier:' . $id, $old, ['email' => 'Impossible d’enregistrer cette adresse e-mail.']);
             Flight::redirect('/utilisateurs/' . $id . '/modifier');
             return;

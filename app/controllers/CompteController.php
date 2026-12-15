@@ -59,7 +59,7 @@ class CompteController
                 password_hash($mdp, PASSWORD_BCRYPT),
                 $roleId
             );
-        } catch (PDOException $e) {
+        } catch (ConflitEmailException $e) {
             // Deux inscriptions simultanées avec le même e-mail : la base refuse (UNIQUE)
             formulaire_stocker_erreurs('auth:inscription', $old, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
             Flight::redirect('/inscription');

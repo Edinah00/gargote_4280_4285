@@ -70,7 +70,7 @@ class ProfilController
                 $this->repo->enregistrerJeton('jeton_verification_email', $id, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $old['email']);
                 EmailSimule::envoyer($old['email'], 'Confirmez votre nouvelle adresse e-mail', $this->base() . '/email-verification/' . $jeton);
             }
-        } catch (PDOException $e) {
+        } catch (ConflitEmailException $e) {
             // Protège aussi contre une collision d'e-mail entre la validation et l'UPDATE.
             formulaire_stocker_erreurs('profil:modifier', $old, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
             Flight::redirect('/profil/modifier');
