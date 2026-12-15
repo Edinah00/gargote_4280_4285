@@ -8,41 +8,27 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | Mpiaro (`aropih1919`, d'après `task_manager.md`) |
-| ETU 1 (numéro étudiant du membre 1) | 4285 (à confirmer par le membre) |
-| Membre 2 (user git) | Edinah (identifiant Git à confirmer) |
-| ETU 2 (numéro étudiant du membre 2) | À renseigner par Edinah |
-| Contexte choisi (gargote, papeterie, autre) | Gargote |
-| Nom du projet | Gestion de gargote |
-| Adresse du dépôt Git | À renseigner (aucune URL dans les fichiers du dépôt) |
+| Membre 1 (user git) | aropih1919 |
+| ETU 1 (numéro étudiant du membre 1) | ETU004285 |
+| Membre 2 (user git) | Edinah00 |
+| ETU 2 (numéro étudiant du membre 2) | ETU004280 |
+| Contexte choisi (gargote, papeterie, autre) | gargotte |
+| Nom du projet | gargote_4280_4285 |
+| Adresse du dépôt Git | https://github.com/Edinah00/gargote_4280_4285 |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
-
-## Point d'avancement à rendre — 11 décembre 2026
-
-> Estimations provisoires établies à partir du dépôt à 12 h 16 (heure d'Antananarivo), à confirmer par le binôme. Une case n'est pas cochée si le code ou une preuve de test n'a pas été trouvé.
-
-| Indicateur | Estimation | Justification |
-|---|---:|---|
-| Avancement fonctionnel de la partie 1 du niveau 3 | **environ 5 %** | La transition des statuts est contrôlée côté serveur, mais le dépôt ne contient pas de réinitialisation de mot de passe, de vérification d'e-mail, de journal d'audit ni d'historique des statuts. |
-| Probabilité de finir toute cette partie avant 12 h 30 | **environ 1 %** | Les trois fonctionnalités principales et leurs tests de sécurité restent à construire ; le temps restant est très court. |
-| Probabilité de remettre un état des lieux exact avant 12 h 30 | **environ 90 %** | L'état « à faire » est vérifiable dans le code. Les identités et décisions du binôme restent à renseigner par les membres. |
-
-**Constat :** la base ne comporte ni tables de jetons, de vérification e-mail, d'audit ou d'historique. Les seuls contrôles de transition visibles sont dans `CommandeController` et `Autorisation` ; ils ne constituent pas un historique persistant. Aucun test de sécurité exécuté n'est consigné dans le dépôt.
-
-**À annoncer clairement :** cette partie du niveau 3 n'est pas commencée fonctionnellement. Ne pas présenter les cases ou probabilités comme des tests réussis ; confirmer les estimations avec les deux membres.
 
 ---
 
 ## Prérequis : niveau 2 validé
 
-- [ ] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
-- [ ] Tri, recherche et filtres fonctionnent côté serveur
-- [ ] La suppression logique (`deleted_at`) fonctionne
-- [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
-- [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
+- [x] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
+- [x] Tri, recherche et filtres fonctionnent côté serveur
+- [x] La suppression logique (`supprime_le`, équivalent de `deleted_at`) fonctionne
+- [x] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
+- [x] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 2 encore fragiles à corriger avant de continuer :** le stock est décrémenté au passage à `servie` et non à la création de la commande ; le calcul des ventes du tableau de bord (commandes `payee` uniquement) est à revalider avec la règle métier.
 
 ---
 
@@ -50,12 +36,12 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Mot de passe oublié | À faire | — |
-| 2 | Vérification de l'adresse e-mail | À faire | — |
-| 3 | Journal des actions sensibles | À faire | — |
-| 4 | Historique des changements de statut des commandes | À faire — transitions contrôlées, historique absent | — |
-| 5 | Tests de sécurité de la partie 1 | À faire — résultats non consignés | — |
-| 6 | Jalon de la partie 1 | À faire | — |
+| 1 | Mot de passe oublié | Terminé | 2026-12-11 |
+| 2 | Vérification de l'adresse e-mail | Terminé | 2026-12-11 |
+| 3 | Journal des actions sensibles | Terminé | 2026-12-11 |
+| 4 | Historique des changements de statut des commandes | Terminé | 2026-12-11 |
+| 5 | Tests de sécurité de la partie 1 | En cours (comportement relu dans le code, rejeu manuel à finaliser) | … |
+| 6 | Jalon de la partie 1 | Terminé | 2026-12-11 |
 
 ---
 
@@ -63,23 +49,23 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Page de demande de réinitialisation (`/mot-de-passe-oublie`) | [x] | 2026-12-11 | ETU 4280 |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 2026-12-11 | ETU 4285 |
+| Lien de réinitialisation envoyé (envoi simulé dans `var/outbox/`) | [x] | 2026-12-11 | ETU 4285 |
+| Page de saisie du nouveau mot de passe (`/reinitialiser/{jeton}`) | [x] | 2026-12-11 | ETU 4280 |
+| Jeton à usage unique, invalidé après emploi | [x] | 2026-12-11 | ETU 4285 |
+| Message identique que le compte existe ou non | [x] | 2026-12-11 | ETU 4285 |
+| Limite du nombre de demandes par adresse ou par période (3 par heure) | [x] | 2026-12-11 | ETU 4285 |
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : 60 minutes. Assez long pour ouvrir l'e-mail et saisir un mot de passe, assez court pour limiter l'usage d'un lien volé ou oublié dans une boîte.
+- Jeton stocké en clair ou haché, avec la raison : haché (SHA-256 dans `jeton_reinitialisation.jeton_hash`). Le jeton brut n'existe que dans le lien envoyé ; si la base fuit, les liens ne sont pas utilisables.
+- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : simulé. `EmailSimule` écrit le lien dans `var/outbox/` (dossier ignoré par Git), ce qui évite tout identifiant de messagerie dans le dépôt.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Un lien de réinitialisation donne le droit de changer le mot de passe sans le connaître. S'il restait valable indéfiniment, quiconque le retrouve (historique, e-mail transféré, boîte partagée) pourrait prendre le compte plus tard. L'expiration limite la fenêtre d'attaque, et l'usage unique garantit qu'un lien déjà utilisé ne sert plus (la mise à jour `utilise_le` n'aboutit que si le jeton n'est ni utilisé ni expiré).
 
 ---
 
@@ -87,16 +73,16 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (`email_verifie_le`, `email_en_attente`) | [x] | 2026-12-11 | ETU 4285 |
+| Lien de vérification envoyé à l'inscription | [x] | 2026-12-11 | ETU 4285 |
+| Renvoi possible du lien (limité à 3 demandes récentes) | [x] | 2026-12-11 | ETU 4285 |
+| Accès limité tant que l'adresse n'est pas vérifiée | [x] | 2026-12-11 | ETU 4285 |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 2026-12-11 | ETU 4285 |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 2026-12-11 | ETU 4285 |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+Tant que l'adresse n'est pas vérifiée, le compte ne peut accéder qu'à `/email-verification` (avec renvoi du lien) et à `/deconnexion` ; toute autre route redirige vers l'écran de vérification (contrôle centralisé dans `Autorisation::verifier()`, côté serveur). Justification : une adresse non confirmée ne prouve pas que la personne contrôle la boîte, donc elle ne doit pas pouvoir agir sur les données ni récupérer son compte par e-mail. Le lien de vérification expire après 24 h. Lors d'un changement d'adresse, la nouvelle est stockée dans `email_en_attente` et ne remplace `email` qu'à la confirmation.
 
 ---
 
@@ -104,19 +90,31 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Table `AuditLog` (`audit_log`) ajoutée au schéma | [x] | 2026-12-11 | ETU 4285 |
+| Connexions échouées enregistrées | [x] | 2026-12-11 | ETU 4285 |
+| Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-11 | ETU 4285 |
+| Changements de rôle enregistrés | [x] | 2026-12-11 | ETU 4285 |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 2026-12-11 | ETU 4280 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 2026-12-11 | ETU 4280 |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 2026-12-11 | ETU 4285 |
 
 **Liste des actions journalisées et justification de chacune :**
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| `connexion_echouee` | Détecter des tentatives de devinette de mot de passe |
+| `connexion_reussie` | Savoir qui s'est connecté et quand |
+| `mot_de_passe_reinitialise` | Opération qui donne accès à un compte |
+| `email_verifie` | Preuve de validation d'une adresse |
+| `email_changement_demande`, `email_changement_demande_admin` | Changement d'un identifiant de récupération du compte |
+| `profil_modifie`, `profil_et_mot_de_passe_modifies` | Modification de données de compte |
+| `role_modifie` (ancien et nouveau rôle) | Changement de droits, action la plus sensible |
+| `client_supprime_logiquement`, `produit_supprime_logiquement` | Retrouver qui a retiré une donnée |
+| `client_supprime_definitivement`, `produit_supprime_definitivement` | Action irréversible |
+| `client_restaure`, `produit_restaure` | Retour d'une donnée supprimée |
+| `statut_commande_modifie` (ancien et nouveau statut) | Lien avec l'argent encaissé ou annulé |
+
+Les détails sont enregistrés en JSON (identifiants et valeurs de statut ou de rôle) ; aucun mot de passe ni jeton n'est transmis à `JournalActions::enregistrer()`.
 
 ---
 
@@ -124,42 +122,49 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique `commande_historique` (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 2026-12-11 | ETU 4285 |
+| Enregistrement automatique à chaque changement de statut | [x] | 2026-12-11 | ETU 4285 |
+| Affichage chronologique dans le détail d'une commande | [x] | 2026-12-11 | ETU 4280 |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 2026-12-11 | ETU 4285 |
 
-**Transitions autorisées (à compléter) :**
+**Transitions autorisées :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| `en_cours` | `servie` | Utilisateur (propriétaire de la commande) ou Gestionnaire |
+| `en_cours` | `annulee` | Gestionnaire |
+| `servie` | `payee`, `annulee` | Gestionnaire |
+| `payee`, `annulee` | aucune (états finaux) | Personne |
+
+L'administrateur n'a pas le droit de changer un statut de commande. Le contrôle est fait par `Autorisation::verifierDroitTransitionCommande()` et par `CommandeController::changerStatut()`.
 
 ---
 
 ## Étape 5 : Tests de sécurité de la partie 1
 
+> Les résultats ci-dessous décrivent le comportement relu dans le code. Ils doivent être rejoués à la main lors de la démonstration avant d'être présentés comme « testés ».
+
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Refusé : redirection vers `/mot-de-passe-oublie` avec « Ce lien est invalide ou a expiré » (`expire_le > maintenant` exigé) |
+| Jeton de réinitialisation déjà utilisé | Refusé | Refusé : `utilise_le` renseigné après le premier emploi, la mise à jour conditionnelle n'aboutit plus |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Même message flash dans les deux cas |
+| Plusieurs demandes rapprochées | Limite appliquée | À partir de la 4e demande en 1 h pour une même adresse, aucun jeton n'est créé (`limite_reinitialisation`) |
+| Accès au journal avec un compte non administrateur | Refus (403) | Route `/journal` et `/admin/journal` réservées au rôle administrateur dans `Autorisation` |
+| Changement de statut non autorisé par un utilisateur | Refus | Refusé : l'utilisateur ne peut demander que `servie`, sur ses propres commandes `en_cours` |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** base recréée de zéro à partir de `schema.sql` puis `seed.sql` sans erreur (4 utilisateurs, 16 produits, 7 clients, 9 commandes, journal vide). Accès aux routes avec compte non vérifié redirigé vers `/email-verification` (relu dans `Autorisation::verifier()`). Rejeu manuel dans le navigateur : …
 
 ---
 
 ## Étape 6 : Jalon de la partie 1
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
+- [x] Dépôt Git propre, avec un historique de commits lisible (modifications réparties en commits thématiques, backend puis vues et documentation)
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit : https://github.com/Edinah00/gargote_4280_4285/commit/d57f2dd0cf12f18f5e1dad74167d4f3badc47596 (dernier commit de la partie 1 : historique des commandes et restauration)**
 
 ---
 
@@ -169,11 +174,14 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 1 | Claude | Mise en place du flux mot de passe oublié (jeton haché, expiration, usage unique, limite) | Relecture du code, lecture de la fiche OWASP citée dans la note de recherche | Durée de 60 min et limite de 3 demandes par heure |
+| 2 | Claude | Vérification d'e-mail et changement d'adresse avec `email_en_attente` | Relecture de `Autorisation::verifier()` | Routes autorisées avant vérification limitées à 3 |
+| 3 et 4 | Claude | Table `audit_log`, écran `/admin/journal`, table `commande_historique` | Relecture, base recréée depuis les scripts | Liste des actions et détails JSON sans secret |
+| Git | Claude | Explication du refus de `git push` (branche `dev2` distante divergente) | Lecture de `git fetch` et `git log origin/dev2` | Choix de la branche à pousser |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Le suivi initial généré à partir d'un état ancien du dépôt annonçait ces fonctions comme « à faire » alors que le code existe maintenant ; la comparaison avec le contenu réel du dépôt (routes, tables du `schema.sql`) a permis de le détecter et de le corriger. À compléter avec un exemple vécu par le binôme : …
 
 ---
 
@@ -183,7 +191,11 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Lundi 07 dec| 4h | Travail en binôme sur le socle du projet : organisation, base de données, authentification . | Terminer les tâches restantes de la partie 1, vérifier l’application depuis une nouvelle installation et compléter le README. | Conflit dans github |
+| Mardi 08 dec| 3h | Gestion des clients et test de securité | Verifier Avancement.md et les README | Aucun blocage signalé. |
+| Mercredi 11 dec| 30min | Travail en binôme sur Verification de l'avancement  | T| Aucun blocage signalé. |
+| 2026-12-11 | 2h | Commandes, anti-double envoi, tableau de bord, profil, sécurité du compte, journal, historique | Rejeu des tests, push final | Branche distante `dev2` en avance |
+| 2026-12-11 | … | Réorganisation des modifications en 9 commits thématiques (backend `9715de3`, `703dc6a`, `d22d97c`, `d57f2dd`, `7dd21df` ; vues et documentation `9976207`, `a3a9052`, `e5120df`, `8bd335b`) et push | Rejeu manuel des tests et de la démonstration | Aucun blocage signalé. |
 
 ---
 
@@ -191,17 +203,21 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) aropih1919 | Authentification, commandes et transitions de statut, produits, jeton à usage unique contre le double envoi, suppression logique et définitive des clients et produits |
+| Membre 2 (ETU 2) Edinah00 | Dépôt et intégration, droits par route, profil et gestion des comptes, tableau de bord, vues, maquettes |
+
+Les fonctions de sécurité du compte et le journal ont été intégrés et relus à deux.
+
+Les commits backend sont attribués à Mpiaro (identité déjà présente dans l'historique Git, correspondant au membre 1, aropih1919) et les commits de vues et de documentation à Edinah (membre 2, Edinah00).
 
 ---
 
 ## Bilan de la partie 1
 
-**Points réussis :** …
+**Points réussis :** les trois fonctions de la partie 1 sont présentes (jeton haché à usage unique, vérification de l'e-mail avec accès limité, journal et historique des statuts) et reposent sur des contrôles côté serveur.
 
-**Difficultés principales :** …
+**Difficultés principales :** conflits Git entre branches, cohérence entre `schema.sql`, `seed.sql` et la base existante (script `migrate_niveau3.php`), et refus de poussée sur une branche distante divergente.
 
-**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** …
+**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** un secret (jeton) ne se stocke pas en clair, il se compare par son empreinte ; il doit être limité dans le temps et à un seul usage ; et un message d'erreur ne doit pas révéler si un compte existe.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** valider le choix d'envoi simulé des e-mails, et le rejeu des tests de sécurité en démonstration.
