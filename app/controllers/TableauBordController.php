@@ -1,13 +1,13 @@
 <?php
-require_once __DIR__ . '/../repositories/TableauBordRepository.php';
+require_once __DIR__ . '/../models/TableauBordModel.php';
 
 class TableauBordController
 {
-    private TableauBordRepository $repo;
+    private TableauBordModel $model;
 
     public function __construct()
     {
-        $this->repo = new TableauBordRepository();
+        $this->model = new TableauBordModel();
     }
 
     public function afficher(): void
@@ -20,7 +20,7 @@ class TableauBordController
 
         if ($role === 'gestionnaire') {
             Flight::render('tableau-de-bord/gestionnaire', [
-                'indicateurs' => $this->repo->indicateursGestionnaire($periode),
+                'indicateurs' => $this->model->indicateursGestionnaire($periode),
                 'periode' => $periode,
                 'base' => $base,
             ]);
@@ -28,7 +28,7 @@ class TableauBordController
         }
         if ($role === 'administrateur') {
             Flight::render('tableau-de-bord/administrateur', [
-                'indicateurs' => $this->repo->indicateursAdministrateur($periode),
+                'indicateurs' => $this->model->indicateursAdministrateur($periode),
                 'periode' => $periode,
                 'base' => $base,
             ]);

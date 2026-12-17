@@ -1,15 +1,13 @@
 <?php
-require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
-require_once __DIR__ . '/../services/EmailSimule.php';
-require_once __DIR__ . '/../services/JournalActions.php';
+require_once __DIR__ . '/../models/UtilisateurModel.php';
 
 class SecuriteCompteController
 {
-    private UtilisateurRepository $repo;
+    private UtilisateurModel $model;
 
     public function __construct()
     {
-        $this->repo = new UtilisateurRepository();
+        $this->model = new UtilisateurModel();
     }
 
     public function formulaireOubli(): void
@@ -23,12 +21,12 @@ class SecuriteCompteController
         $this->verifierCsrf($data->csrf ?? '');
         $email = is_scalar($data->email ?? null) ? mb_strtolower(trim((string) $data->email)) : '';
         if (filter_var($email, FILTER_VALIDATE_EMAIL) && mb_strlen($email) <= 150) {
-            $autorisee = $this->repo->autoriserReinitialisation($email);
-            $utilisateur = $this->repo->trouverParEmail($email);
+            $autorisee = $this->model->autoriserReinitialisation($email);
+            $utilisateur = $this->model->trouverParEmail($email);
             if ($autorisee && $utilisateur) {
                 $jeton = bin2hex(random_bytes(32));
-                $this->repo->enregistrerJeton('jeton_reinitialisation', (int) $utilisateur['id'], hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 3600));
-                EmailSimule::envoyer($email, 'Réinitialisation du mot de passe', $this->base() . '/reinitialiser/' . $jeton);
+                $this->model->enregistrerJeton('jeton_reinitialisation', (int) $utilisateur['id'], hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 3600));
+                UtilisateurModel::envoyerEmail($email, 'Réinitialisation du mot de passe', $this->base() . '/reinitialiser/' . $jeton);
             }
         }
         $_SESSION['flash'] = 'Si cette adresse correspond à un compte, un lien de réinitialisation a été préparé.';
@@ -57,36 +55,13 @@ class SecuriteCompteController
             Flight::redirect('/reinitialiser/' . rawurlencode($jeton));
             return;
         }
-        $pdo = Flight::db();
-        $pdo->beginTransaction();
-        try {
-            $ligne = $this->jetonValide('jeton_reinitialisation', $jeton);
-            if (!$ligne) {
-                $pdo->rollBack();
-                $_SESSION['erreur'] = 'Ce lien est invalide ou a expiré. Demandez-en un nouveau.';
-                Flight::redirect('/mot-de-passe-oublie');
-                return;
-            }
-            $utiliser = $pdo->prepare("UPDATE jeton_reinitialisation SET utilise_le = :date_utilisation WHERE id = :id AND utilise_le IS NULL AND expire_le > :date_limite");
-            $date = date('Y-m-d H:i:s');
-            $utiliser->execute([':date_utilisation' => $date, ':date_limite' => $date, ':id' => $ligne['id']]);
-            if ($utiliser->rowCount() !== 1) {
-                throw new RuntimeException('Jeton déjà utilisé.');
-            }
-            $pdo->prepare('UPDATE utilisateur SET mot_de_passe_hash = :hash WHERE id = :id')->execute([':hash' => password_hash($motDePasse, PASSWORD_DEFAULT), ':id' => $ligne['utilisateur_id']]);
-            JournalActions::enregistrer('mot_de_passe_reinitialise', 'utilisateur', (int) $ligne['utilisateur_id'], [], (int) $ligne['utilisateur_id']);
-            $pdo->commit();
+        if ($this->model->reinitialiserMotDePasse(hash('sha256', $jeton), password_hash($motDePasse, PASSWORD_DEFAULT))) {
             $_SESSION['flash'] = 'Mot de passe modifié. Vous pouvez vous connecter.';
             Flight::redirect('/connexion');
-        } catch (RuntimeException $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            $_SESSION['erreur'] = 'Ce lien est invalide, expiré ou déjà utilisé. Demandez-en un nouveau.';
-            Flight::redirect('/mot-de-passe-oublie');
             return;
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $e;
         }
+        $_SESSION['erreur'] = 'Ce lien est invalide, expiré ou déjà utilisé. Demandez-en un nouveau.';
+        Flight::redirect('/mot-de-passe-oublie');
     }
 
     public function pageVerification(): void
@@ -99,10 +74,10 @@ class SecuriteCompteController
         $data = Flight::request()->data;
         $this->verifierCsrf($data->csrf ?? '');
         $id = (int) ($_SESSION['utilisateur']['id'] ?? 0);
-        $profil = $this->repo->trouverProfil($id);
+        $profil = $this->model->trouverProfil($id);
         if ($profil && (empty($profil['email_verifie_le']) || !empty($profil['email_en_attente']))) {
             $email = $profil['email_en_attente'] ?: $profil['email'];
-            if ($this->repo->demandesRecentes($id, 'jeton_verification_email') < 3) {
+            if ($this->model->demandesRecentes($id, 'jeton_verification_email') < 3) {
                 $this->envoyerVerification($id, $email);
             }
         }
@@ -118,47 +93,34 @@ class SecuriteCompteController
             Flight::redirect('/connexion');
             return;
         }
-        $pdo = Flight::db();
-        $pdo->beginTransaction();
-        try {
-            $date = date('Y-m-d H:i:s');
-            $utiliser = $pdo->prepare("UPDATE jeton_verification_email SET utilise_le = :date_utilisation WHERE id = :id AND utilise_le IS NULL AND expire_le > :date_limite");
-            $utiliser->execute([':date_utilisation' => $date, ':date_limite' => $date, ':id' => $ligne['id']]);
-            if ($utiliser->rowCount() !== 1) throw new RuntimeException('Jeton déjà utilisé.');
-            $pdo->prepare('UPDATE utilisateur SET email = :email, email_verifie_le = :date, email_en_attente = NULL WHERE id = :id')
-                ->execute([':email' => $ligne['email'], ':date' => $date, ':id' => $ligne['utilisateur_id']]);
-            JournalActions::enregistrer('email_verifie', 'utilisateur', (int) $ligne['utilisateur_id'], [], (int) $ligne['utilisateur_id']);
-            $pdo->commit();
-            if ((int) ($_SESSION['utilisateur']['id'] ?? 0) === (int) $ligne['utilisateur_id']) $_SESSION['utilisateur']['email_verifie'] = true;
+        $resultat = $this->model->verifierEmailAvecJeton(hash('sha256', $jeton));
+        if ($resultat === 'ok') {
+            $estConnecte = (int) ($_SESSION['utilisateur']['id'] ?? 0) === (int) $ligne['utilisateur_id'];
+            if ($estConnecte) $_SESSION['utilisateur']['email_verifie'] = true;
             $_SESSION['flash'] = 'Adresse e-mail vérifiée. Votre compte est activé.';
-            Flight::redirect((int) ($_SESSION['utilisateur']['id'] ?? 0) === (int) $ligne['utilisateur_id'] ? '/clients' : '/connexion');
-        } catch (PDOException $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
+            Flight::redirect($estConnecte ? '/clients' : '/connexion');
+            return;
+        }
+        if ($resultat === 'email_occupe') {
             $_SESSION['erreur'] = 'Cette adresse e-mail est déjà associée à un autre compte. Choisissez-en une autre.';
             Flight::redirect((int) ($_SESSION['utilisateur']['id'] ?? 0) === (int) $ligne['utilisateur_id'] ? '/profil/modifier' : '/connexion');
-            return;
-        } catch (RuntimeException $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
+        } else {
             $_SESSION['erreur'] = 'Ce lien est invalide, expiré ou déjà utilisé.';
             Flight::redirect('/connexion');
-            return;
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $e;
         }
     }
 
     private function envoyerVerification(int $id, string $email): void
     {
         $jeton = bin2hex(random_bytes(32));
-        $this->repo->enregistrerJeton('jeton_verification_email', $id, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $email);
-        EmailSimule::envoyer($email, 'Vérifiez votre adresse e-mail', $this->base() . '/email-verification/' . $jeton);
+        $this->model->enregistrerJeton('jeton_verification_email', $id, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $email);
+        UtilisateurModel::envoyerEmail($email, 'Vérifiez votre adresse e-mail', $this->base() . '/email-verification/' . $jeton);
     }
 
     private function jetonValide(string $table, string $jeton): ?array
     {
         if (!preg_match('/^[a-f0-9]{64}$/', $jeton)) return null;
-        return $this->repo->trouverJeton($table, hash('sha256', $jeton));
+        return $this->model->trouverJeton($table, hash('sha256', $jeton));
     }
 
     private function csrf(): string

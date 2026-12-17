@@ -1,15 +1,14 @@
 <?php
-require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
-require_once __DIR__ . '/../services/EmailSimule.php';
-require_once __DIR__ . '/../services/JournalActions.php';
+require_once __DIR__ . '/../models/UtilisateurModel.php';
+require_once __DIR__ . '/../models/JournalModel.php';
 
 class ProfilController
 {
-    private UtilisateurRepository $repo;
+    private UtilisateurModel $model;
 
     public function __construct()
     {
-        $this->repo = new UtilisateurRepository();
+        $this->model = new UtilisateurModel();
     }
 
     public function detail(): void
@@ -48,7 +47,7 @@ class ProfilController
         $nouveau = is_scalar($data->nouveau_mot_de_passe ?? null) ? (string) $data->nouveau_mot_de_passe : '';
         $confirmation = is_scalar($data->confirmation_mot_de_passe ?? null) ? (string) $data->confirmation_mot_de_passe : '';
 
-        $profil = $this->repo->trouverProfil($id);
+        $profil = $this->model->trouverProfil($id);
         if ($profil === null) {
             $this->sessionExpiree();
         }
@@ -63,22 +62,22 @@ class ProfilController
         $hash = $nouveau !== '' ? password_hash($nouveau, PASSWORD_DEFAULT) : null;
         try {
             $emailChange = $old['email'] !== $profil['email'];
-            $this->repo->mettreAJourProfil($id, $old['nom_utilisateur'], $profil['email'], $hash);
+            $this->model->mettreAJourProfil($id, $old['nom_utilisateur'], $profil['email'], $hash);
             if ($emailChange) {
-                $this->repo->demanderChangementEmail($id, $old['email']);
+                $this->model->demanderChangementEmail($id, $old['email']);
                 $jeton = bin2hex(random_bytes(32));
-                $this->repo->enregistrerJeton('jeton_verification_email', $id, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $old['email']);
-                EmailSimule::envoyer($old['email'], 'Confirmez votre nouvelle adresse e-mail', $this->base() . '/email-verification/' . $jeton);
+                $this->model->enregistrerJeton('jeton_verification_email', $id, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $old['email']);
+                UtilisateurModel::envoyerEmail($old['email'], 'Confirmez votre nouvelle adresse e-mail', $this->base() . '/email-verification/' . $jeton);
             }
-        } catch (PDOException $e) {
+        } catch (ConflitEmailException $e) {
             // Protège aussi contre une collision d'e-mail entre la validation et l'UPDATE.
             formulaire_stocker_erreurs('profil:modifier', $old, ['email' => 'Cette adresse e-mail est déjà utilisée.']);
             Flight::redirect('/profil/modifier');
             return;
         }
 
-        JournalActions::enregistrer($hash !== null ? 'profil_et_mot_de_passe_modifies' : 'profil_modifie', 'utilisateur', $id);
-        if ($emailChange) JournalActions::enregistrer('email_changement_demande', 'utilisateur', $id);
+        JournalModel::enregistrer($hash !== null ? 'profil_et_mot_de_passe_modifies' : 'profil_modifie', 'utilisateur', $id);
+        if ($emailChange) JournalModel::enregistrer('email_changement_demande', 'utilisateur', $id);
 
         $_SESSION['utilisateur']['nom'] = $old['nom_utilisateur'];
         $_SESSION['flash'] = $emailChange
@@ -95,7 +94,7 @@ class ProfilController
         }
         if ($old['email'] === '' || mb_strlen($old['email']) > 150 || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Adresse e-mail invalide.';
-        } elseif ($this->repo->emailUtiliseParAutre($old['email'], $id)) {
+        } elseif ($this->model->emailUtiliseParAutre($old['email'], $id)) {
             $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
         }
 
@@ -131,7 +130,7 @@ class ProfilController
 
     private function profilConnecte(): array
     {
-        $profil = $this->repo->trouverProfil($this->idConnecte());
+        $profil = $this->model->trouverProfil($this->idConnecte());
         if ($profil === null) {
             $this->sessionExpiree();
         }

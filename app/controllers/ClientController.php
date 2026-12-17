@@ -1,15 +1,67 @@
 <?php
-require_once __DIR__ . '/../repositories/ClientRepository.php';
-require_once __DIR__ . '/../services/JournalActions.php';
-require_once __DIR__ . '/../services/Idempotence.php';
+require_once __DIR__ . '/../models/ClientModel.php';
+require_once __DIR__ . '/../models/JournalModel.php';
+require_once __DIR__ . '/../models/IdempotenceModel.php';
 
 class ClientController
 {
-    private ClientRepository $repo;
+    private ClientModel $model;
 
     public function __construct()
     {
-        $this->repo = new ClientRepository();
+        $this->model = new ClientModel();
+    }
+
+    private const PAR_PAGE = 5;
+
+    // GET /clients?page=2
+    public function liste(): void
+    {
+        $role = mb_strtolower(trim((string) ($_SESSION['utilisateur']['role'] ?? '')));
+        $recherche = liste_texte('q');
+        $tri = liste_choix('tri', ['nom', 'date'], 'nom');
+        $ordre = liste_choix('ordre', ['asc', 'desc'], 'asc');
+        $criteres = ['q' => $recherche, 'tri' => $tri, 'ordre' => $ordre];
+        $total      = $this->model->compter($criteres);
+        $nbPages    = max(1, (int) ceil($total / self::PAR_PAGE));
+
+        // Le numéro vient de l'adresse : on le contrôle toujours
+        $demandee = filter_var(liste_get('page'), FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1]]);
+        $page = min($demandee, $nbPages);   // jamais au-delà de la dernière page
+
+        Flight::render('clients/liste', [
+            'clients'  => $this->model->page($page, self::PAR_PAGE, $criteres),
+            'page'     => $page,
+            'nbPages'  => $nbPages,
+            'total'    => $total,
+            'peutEcrire' => in_array(mb_strtolower(trim((string) (Autorisation::utilisateur()['role'] ?? ''))), ['utilisateur', 'gestionnaire'], true),
+            'peutSupprimer' => mb_strtolower(trim((string) (Autorisation::utilisateur()['role'] ?? ''))) === 'gestionnaire',
+            'base'     => rtrim(Flight::request()->base, '/'),
+            'recherche' => $recherche,
+            'criteres' => $criteres,
+            'filtresActifs' => $recherche !== '',
+            'peutModifier' => in_array($role, ['utilisateur', 'gestionnaire'], true),
+            'peutSupprimer' => $role === 'gestionnaire',
+            'peutVoirCorbeille' => $role === 'administrateur',
+        ]);
+    }
+    // GET /clients/@id
+    public function detail(string $id): void
+    {
+        $role = mb_strtolower(trim((string) ($_SESSION['utilisateur']['role'] ?? '')));
+        $client = $this->model->trouver((int) $id);
+
+        if ($client === null) {
+            Flight::notFound();   // identifiant inexistant : 404
+            return;
+        }
+
+        Flight::render('clients/detail', [
+            'client'    => $client,
+            'commandes' => $this->model->commandesDuClient((int) $id),
+            'base'      => rtrim(Flight::request()->base, '/'),
+            'peutSupprimer' => $role === 'gestionnaire',
+        ]);
     }
 
     // création
@@ -24,7 +76,7 @@ class ClientController
         $this->verifierCsrf();
         $dataRequete = Flight::request()->data;
         $jeton = is_scalar($dataRequete->idempotence ?? null) ? (string) $dataRequete->idempotence : '';
-        if (!Idempotence::reserver($jeton, 'client_creer')) {
+        if (!IdempotenceModel::reserver($jeton, 'client_creer')) {
             $_SESSION['flash'] = 'Cette demande a déjà été traitée. Vérifiez la liste des clients.';
             Flight::redirect('/clients');
             return;
@@ -39,7 +91,7 @@ class ClientController
         }
 
         try {
-            $this->repo->creer($old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
+            $this->model->creer($old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
         } catch (Throwable $e) {
             $_SESSION['erreur'] = 'Impossible de créer le client.';
             Flight::redirect('/clients');
@@ -80,7 +132,7 @@ class ClientController
         }
 
         try {
-            $this->repo->modifier($id, $old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
+            $this->model->modifier($id, $old['nom'], $this->nul($old['email']), $this->nul($old['telephone']));
         } catch (Throwable $e) {
             $_SESSION['erreur'] = 'Impossible de modifier le client.';
             Flight::redirect('/clients');
@@ -95,7 +147,7 @@ class ClientController
     // outils
     private function trouverOu404(int $id): array
     {
-        $client = $this->repo->trouver($id);
+        $client = $this->model->trouver($id);
         if (!$client) {
             Flight::notFound();
             exit;
@@ -143,7 +195,7 @@ class ClientController
         if ($d['telephone'] !== '') {
             if (!preg_match('/^\+?[0-9 ]{8,15}$/', $d['telephone'])) {
                 $errors['telephone'] = 'Téléphone invalide (8 à 15 chiffres).';
-            } elseif ($this->repo->telephoneExiste($d['telephone'], $id)) {
+            } elseif ($this->model->telephoneExiste($d['telephone'], $id)) {
                 $errors['telephone'] = 'Ce téléphone existe déjà.';
             }
         }
@@ -182,7 +234,7 @@ class ClientController
             'csrf'   => $this->csrf(),
             'base'   => $this->base(),
             'id'     => $id,
-            'idempotence' => $vue === 'clients/nouveau' ? Idempotence::nouveau() : '',
+            'idempotence' => $vue === 'clients/nouveau' ? IdempotenceModel::nouveau() : '',
         ]);
     }
         // suppression
@@ -192,7 +244,7 @@ class ClientController
         $client = $this->trouverOu404($id);
         Flight::render('clients/supprimer', [
             'client' => $client,
-            'commandesLiees' => $this->repo->compterCommandesLiees($id),
+            'commandesLiees' => $this->model->compterCommandesLiees($id),
             'csrf'   => $this->csrf(),
             'base'   => $this->base(),
         ]);
@@ -205,8 +257,8 @@ class ClientController
         $this->verifierCsrf();
 
         try {
-            $this->repo->supprimer($id);
-            JournalActions::enregistrer('client_supprime_logiquement', 'client', $id);
+            $this->model->supprimer($id);
+            JournalModel::enregistrer('client_supprime_logiquement', 'client', $id);
         } catch (Throwable $e) {
             $_SESSION['erreur'] = 'Impossible de supprimer le client.';
             Flight::redirect('/clients');
@@ -220,7 +272,7 @@ class ClientController
     public function listeSupprimes(): void
     {
         Flight::render('clients/supprimes', [
-            'clients' => $this->repo->supprimes(),
+            'clients' => $this->model->supprimes(),
             'base' => $this->base(),
             'csrf' => $this->csrf(),
         ]);
@@ -232,7 +284,7 @@ class ClientController
         $client = $this->trouverSupprimeOu404($id);
         Flight::render('clients/supprimer-definitivement', [
             'client' => $client,
-            'commandesLiees' => $this->repo->compterCommandesLiees($id),
+            'commandesLiees' => $this->model->compterCommandesLiees($id),
             'csrf' => $this->csrf(),
             'base' => $this->base(),
         ]);
@@ -243,7 +295,7 @@ class ClientController
         $id = (int) $id;
         $this->verifierCsrf();
         $this->trouverSupprimeOu404($id);
-        $commandes = $this->repo->compterCommandesLiees($id);
+        $commandes = $this->model->compterCommandesLiees($id);
         if ($commandes > 0) {
             $_SESSION['erreur'] = $this->messageCommandesLiees($commandes);
             Flight::redirect('/clients/supprimes');
@@ -251,17 +303,17 @@ class ClientController
         }
 
         try {
-            if (!$this->repo->supprimerDefinitivement($id)) {
-                $commandes = $this->repo->compterCommandesLiees($id);
+            if (!$this->model->supprimerDefinitivement($id)) {
+                $commandes = $this->model->compterCommandesLiees($id);
                 $_SESSION['erreur'] = $commandes > 0
                     ? $this->messageCommandesLiees($commandes)
                     : 'Impossible de supprimer définitivement ce client.';
                 Flight::redirect('/clients/supprimes');
                 return;
             }
-            JournalActions::enregistrer('client_supprime_definitivement', 'client', $id);
+            JournalModel::enregistrer('client_supprime_definitivement', 'client', $id);
         } catch (Throwable $e) {
-            $commandes = $this->repo->compterCommandesLiees($id);
+            $commandes = $this->model->compterCommandesLiees($id);
             $_SESSION['erreur'] = $commandes > 0
                 ? $this->messageCommandesLiees($commandes)
                 : 'Impossible de supprimer définitivement ce client.';
@@ -278,8 +330,8 @@ class ClientController
         $id = (int) $id;
         $this->verifierCsrf();
         $this->trouverSupprimeOu404($id);
-        if ($this->repo->restaurer($id)) {
-            JournalActions::enregistrer('client_restaure', 'client', $id);
+        if ($this->model->restaurer($id)) {
+            JournalModel::enregistrer('client_restaure', 'client', $id);
             $_SESSION['flash'] = 'Client restauré. Ses commandes associées restent inchangées.';
         } else {
             $_SESSION['erreur'] = 'Impossible de restaurer ce client.';
@@ -289,7 +341,7 @@ class ClientController
 
     private function trouverSupprimeOu404(int $id): array
     {
-        $client = $this->repo->trouverSupprime($id);
+        $client = $this->model->trouverSupprime($id);
         if ($client === null) {
             Flight::notFound();
             exit;

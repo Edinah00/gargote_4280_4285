@@ -1,5 +1,5 @@
 <?php
-class CategorieRepository
+class CategorieModel
 {
     private PDO $pdo;
 

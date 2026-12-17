@@ -1,5 +1,5 @@
 <?php
-class Idempotence
+class IdempotenceModel
 {
     public static function nouveau(): string { return bin2hex(random_bytes(32)); }
 

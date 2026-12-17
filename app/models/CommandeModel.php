@@ -1,7 +1,23 @@
 <?php
-require_once __DIR__ . '/../services/CommandeException.php';
+require_once __DIR__ . '/JournalModel.php';
 
-class CommandeRepository
+class CommandeException extends RuntimeException
+{
+    private array $erreurs;
+
+    public function __construct(string $message, array $erreurs = [], ?Throwable $previous = null)
+    {
+        parent::__construct($message, 0, $previous);
+        $this->erreurs = $erreurs;
+    }
+
+    public function erreurs(): array
+    {
+        return $this->erreurs;
+    }
+}
+
+class CommandeModel
 {
     private PDO $pdo;
 
@@ -307,8 +323,7 @@ class CommandeRepository
                 ':id' => $commandeId, ':ancien' => $ancienStatut, ':nouveau' => $nouveauStatut,
                 ':utilisateur' => (int) (($_SESSION['utilisateur']['id'] ?? 0) ?: 0), ':date' => date('Y-m-d H:i:s'),
             ]);
-            require_once __DIR__ . '/../services/JournalActions.php';
-            JournalActions::enregistrer('statut_commande_modifie', 'commande', $commandeId, ['ancien' => $ancienStatut, 'nouveau' => $nouveauStatut]);
+            JournalModel::enregistrer('statut_commande_modifie', 'commande', $commandeId, ['ancien' => $ancienStatut, 'nouveau' => $nouveauStatut]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) {

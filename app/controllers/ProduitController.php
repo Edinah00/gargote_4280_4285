@@ -1,20 +1,19 @@
 <?php
-require_once __DIR__ . '/../repositories/ProduitRepository.php';
-require_once __DIR__ . '/../repositories/CategorieRepository.php';
-require_once __DIR__ . '/../services/Validator.php';
-require_once __DIR__ . '/../services/JournalActions.php';
-require_once __DIR__ . '/../services/Idempotence.php';
+require_once __DIR__ . '/../models/ProduitModel.php';
+require_once __DIR__ . '/../models/CategorieModel.php';
+require_once __DIR__ . '/../models/JournalModel.php';
+require_once __DIR__ . '/../models/IdempotenceModel.php';
 
 class ProduitController
 {
     private const PAR_PAGE = 10;
-    private ProduitRepository $produits;
-    private CategorieRepository $categories;
+    private ProduitModel $produits;
+    private CategorieModel $categories;
 
     public function __construct()
     {
-        $this->produits = new ProduitRepository();
-        $this->categories = new CategorieRepository();
+        $this->produits = new ProduitModel();
+        $this->categories = new CategorieModel();
     }
 
     public function liste(): void
@@ -82,12 +81,12 @@ class ProduitController
     {
         $donnees = $this->donneesFormulaire();
         $this->verifierCsrf($donnees['csrf']);
-        if (!Idempotence::reserver($donnees['idempotence'], 'produit_creer')) {
+        if (!IdempotenceModel::reserver($donnees['idempotence'], 'produit_creer')) {
             $_SESSION['flash'] = 'Cette demande a déjà été traitée. Vérifiez le catalogue.';
             Flight::redirect('/produits');
             return;
         }
-        $resultat = Validator::validerProduit($donnees, $this->categories);
+        $resultat = $this->produits->valider($donnees);
 
         if ($resultat['errors']) {
             formulaire_stocker_erreurs('produit:nouveau', $resultat['values'], $resultat['errors']);
@@ -119,7 +118,7 @@ class ProduitController
         $this->trouverOu404($id);
         $donnees = $this->donneesFormulaire();
         $this->verifierCsrf($donnees['csrf']);
-        $resultat = Validator::validerProduit($donnees, $this->categories);
+        $resultat = $this->produits->valider($donnees);
 
         if ($resultat['errors']) {
             formulaire_stocker_erreurs('produit:modifier:' . $id, $resultat['values'], $resultat['errors']);
@@ -151,7 +150,7 @@ class ProduitController
         $this->verifierCsrf($this->jetonCsrfRequete());
         try {
             $this->produits->supprimerLogiquement($id);
-            JournalActions::enregistrer('produit_supprime_logiquement', 'produit', $id);
+            JournalModel::enregistrer('produit_supprime_logiquement', 'produit', $id);
         } catch (Throwable $e) {
             $_SESSION['erreur'] = 'Impossible de supprimer le produit.';
             Flight::redirect('/produits');
@@ -203,7 +202,7 @@ class ProduitController
                 Flight::redirect('/produits/supprimes');
                 return;
             }
-            JournalActions::enregistrer('produit_supprime_definitivement', 'produit', $id);
+            JournalModel::enregistrer('produit_supprime_definitivement', 'produit', $id);
         } catch (Throwable $e) {
             $lignes = $this->produits->compterLignesLiees($id);
             $_SESSION['erreur'] = $lignes > 0
@@ -223,7 +222,7 @@ class ProduitController
         $this->verifierCsrf($this->jetonCsrfRequete());
         $this->trouverSupprimeOu404($id);
         if ($this->produits->restaurer($id)) {
-            JournalActions::enregistrer('produit_restaure', 'produit', $id);
+            JournalModel::enregistrer('produit_restaure', 'produit', $id);
             $_SESSION['flash'] = 'Produit restauré. Les lignes des anciennes commandes restent inchangées.';
         } else {
             $_SESSION['erreur'] = 'Impossible de restaurer ce produit.';
@@ -244,7 +243,7 @@ class ProduitController
             'csrf' => $_SESSION['csrf'],
             'base' => $this->base(),
             'id' => $id,
-            'idempotence' => $id === null ? Idempotence::nouveau() : '',
+            'idempotence' => $id === null ? IdempotenceModel::nouveau() : '',
         ]);
     }
 

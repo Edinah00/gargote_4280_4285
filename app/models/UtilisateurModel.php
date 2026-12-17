@@ -1,6 +1,9 @@
 <?php
+require_once __DIR__ . '/JournalModel.php';
 
-class UtilisateurRepository
+class ConflitEmailException extends RuntimeException {}
+
+class UtilisateurModel
 {
     private PDO $pdo;
 
@@ -27,17 +30,19 @@ class UtilisateurRepository
 
     public function creer(string $nomUtilisateur, string $email, string $hash, int $roleId): int
     {
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO utilisateur (nom_utilisateur, email, mot_de_passe_hash, role_id, cree_le)
-             VALUES (:nom, :email, :hash, :role, :cree_le)'
-        );
-        $stmt->execute([
-            ':nom'   => $nomUtilisateur,
-            ':email' => $email,
-            ':hash'  => $hash,
-            ':role'  => $roleId,
-            ':cree_le' => date('Y-m-d H:i:s'),
-        ]);
+        try {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO utilisateur (nom_utilisateur, email, mot_de_passe_hash, role_id, cree_le)
+                 VALUES (:nom, :email, :hash, :role, :cree_le)'
+            );
+            $stmt->execute([
+                ':nom' => $nomUtilisateur, ':email' => $email, ':hash' => $hash,
+                ':role' => $roleId, ':cree_le' => date('Y-m-d H:i:s'),
+            ]);
+        } catch (PDOException $e) {
+            if (stripos($e->getMessage(), 'unique') !== false || stripos($e->getMessage(), 'constraint') !== false) throw new ConflitEmailException('Adresse e-mail déjà utilisée.', 0, $e);
+            throw $e;
+        }
         return (int) $this->pdo->lastInsertId();
     }
 
@@ -75,16 +80,18 @@ class UtilisateurRepository
 
     public function mettreAJourProfil(int $id, string $nom, string $email, ?string $hash): void
     {
-        if ($hash === null) {
-            $stmt = $this->pdo->prepare('UPDATE utilisateur SET nom_utilisateur = :nom, email = :email WHERE id = :id');
-            $stmt->execute([':nom' => $nom, ':email' => $email, ':id' => $id]);
-            return;
+        try {
+            if ($hash === null) {
+                $stmt = $this->pdo->prepare('UPDATE utilisateur SET nom_utilisateur = :nom, email = :email WHERE id = :id');
+                $stmt->execute([':nom' => $nom, ':email' => $email, ':id' => $id]);
+                return;
+            }
+            $stmt = $this->pdo->prepare('UPDATE utilisateur SET nom_utilisateur = :nom, email = :email, mot_de_passe_hash = :hash WHERE id = :id');
+            $stmt->execute([':nom' => $nom, ':email' => $email, ':hash' => $hash, ':id' => $id]);
+        } catch (PDOException $e) {
+            if (stripos($e->getMessage(), 'unique') !== false || stripos($e->getMessage(), 'constraint') !== false) throw new ConflitEmailException('Adresse e-mail déjà utilisée.', 0, $e);
+            throw $e;
         }
-
-        $stmt = $this->pdo->prepare(
-            'UPDATE utilisateur SET nom_utilisateur = :nom, email = :email, mot_de_passe_hash = :hash WHERE id = :id'
-        );
-        $stmt->execute([':nom' => $nom, ':email' => $email, ':hash' => $hash, ':id' => $id]);
     }
 
     public function compterComptes(): int
@@ -123,12 +130,17 @@ class UtilisateurRepository
 
     public function mettreAJourCompteAdmin(int $id, string $nom, string $email, int $roleId, string $emailActuel): void
     {
-        $stmt = $this->pdo->prepare(
+        try {
+            $stmt = $this->pdo->prepare(
             'UPDATE utilisateur SET nom_utilisateur = :nom,
                 email_en_attente = CASE WHEN email <> :email_actuel THEN :email ELSE email_en_attente END,
                 role_id = :role_id WHERE id = :id'
-        );
-        $stmt->execute([':nom' => $nom, ':email_actuel' => $emailActuel, ':email' => $email, ':role_id' => $roleId, ':id' => $id]);
+            );
+            $stmt->execute([':nom' => $nom, ':email_actuel' => $emailActuel, ':email' => $email, ':role_id' => $roleId, ':id' => $id]);
+        } catch (PDOException $e) {
+            if (stripos($e->getMessage(), 'unique') !== false || stripos($e->getMessage(), 'constraint') !== false) throw new ConflitEmailException('Adresse e-mail déjà utilisée.', 0, $e);
+            throw $e;
+        }
     }
 
     public function enregistrerJeton(string $table, int $utilisateurId, string $jetonHash, string $expireLe, ?string $email = null): void
@@ -193,6 +205,73 @@ class UtilisateurRepository
         $stmt->execute([':maintenant' => date('Y-m-d H:i:s'), ':id' => $id]);
     }
 
+    /** Consomme un jeton de réinitialisation et met à jour le mot de passe atomiquement. */
+    public function reinitialiserMotDePasse(string $jetonHash, string $hashMotDePasse): bool
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare('SELECT id, utilisateur_id FROM jeton_reinitialisation WHERE jeton_hash = :hash AND utilise_le IS NULL AND expire_le > :maintenant');
+            $stmt->execute([':hash' => $jetonHash, ':maintenant' => date('Y-m-d H:i:s')]);
+            $jeton = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$jeton) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $date = date('Y-m-d H:i:s');
+            $stmt = $this->pdo->prepare('UPDATE jeton_reinitialisation SET utilise_le = :date WHERE id = :id AND utilise_le IS NULL AND expire_le > :date_limite');
+            $stmt->execute([':date' => $date, ':date_limite' => $date, ':id' => $jeton['id']]);
+            if ($stmt->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $this->mettreAJourMotDePasse((int) $jeton['utilisateur_id'], $hashMotDePasse);
+            JournalModel::enregistrer('mot_de_passe_reinitialise', 'utilisateur', (int) $jeton['utilisateur_id'], [], (int) $jeton['utilisateur_id']);
+            $this->pdo->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /** @return 'ok'|'invalide'|'email_occupe' */
+    public function verifierEmailAvecJeton(string $jetonHash): string
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare('SELECT id, utilisateur_id, email FROM jeton_verification_email WHERE jeton_hash = :hash AND utilise_le IS NULL AND expire_le > :maintenant');
+            $stmt->execute([':hash' => $jetonHash, ':maintenant' => date('Y-m-d H:i:s')]);
+            $jeton = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$jeton) {
+                $this->pdo->rollBack();
+                return 'invalide';
+            }
+
+            $date = date('Y-m-d H:i:s');
+            $stmt = $this->pdo->prepare('UPDATE jeton_verification_email SET utilise_le = :date WHERE id = :id AND utilise_le IS NULL AND expire_le > :date_limite');
+            $stmt->execute([':date' => $date, ':date_limite' => $date, ':id' => $jeton['id']]);
+            if ($stmt->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return 'invalide';
+            }
+
+            $stmt = $this->pdo->prepare('UPDATE utilisateur SET email = :email, email_verifie_le = :date, email_en_attente = NULL WHERE id = :id');
+            $stmt->execute([':email' => $jeton['email'], ':date' => $date, ':id' => $jeton['utilisateur_id']]);
+            JournalModel::enregistrer('email_verifie', 'utilisateur', (int) $jeton['utilisateur_id'], [], (int) $jeton['utilisateur_id']);
+            $this->pdo->commit();
+            return 'ok';
+        } catch (PDOException $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            if (stripos($e->getMessage(), 'unique') !== false || stripos($e->getMessage(), 'constraint') !== false) return 'email_occupe';
+            throw $e;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
     public function mettreAJourMotDePasse(int $id, string $hash): void
     {
         $this->pdo->prepare('UPDATE utilisateur SET mot_de_passe_hash = :hash WHERE id = :id')->execute([':hash' => $hash, ':id' => $id]);
@@ -231,5 +310,24 @@ class UtilisateurRepository
         return (int) $this->pdo->query(
             "SELECT COUNT(*) FROM utilisateur u JOIN role r ON r.id = u.role_id WHERE lower(r.nom) = 'administrateur'"
         )->fetchColumn();
+    }
+
+    // ---- e-mail de démonstration (ancien EmailSimule) ----
+
+    public static function envoyerEmail(string $destinataire, string $sujet, string $lien): void
+    {
+        if (isset($lien[0]) && $lien[0] === '/') {
+            $base = rtrim((string) (getenv('GARGOTE_BASE_URL') ?: 'http://localhost:8001'), '/');
+            $lien = $base . $lien;
+        }
+        $dossier = dirname(__DIR__, 2) . '/var/outbox';
+        if (!is_dir($dossier) && !mkdir($dossier, 0700, true) && !is_dir($dossier)) {
+            throw new RuntimeException('La boîte e-mail de démonstration est inaccessible.');
+        }
+        $nom = date('Ymd-His') . '-' . bin2hex(random_bytes(5)) . '.txt';
+        $contenu = "À : {$destinataire}\nObjet : {$sujet}\nLien : {$lien}\n\n";
+        if (file_put_contents($dossier . '/' . $nom, $contenu, LOCK_EX) === false) {
+            throw new RuntimeException('Impossible de préparer l’e-mail de démonstration.');
+        }
     }
 }

@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__ . '/controllers/ClientController.php';
-require_once __DIR__ . '/controllers/ClientLectureController.php';
 require_once __DIR__ . '/erreurs.php';
 require_once __DIR__ . '/controllers/CompteController.php';
 require_once __DIR__ . '/controllers/ProduitController.php';
@@ -13,7 +12,7 @@ require_once __DIR__ . '/controllers/PreferencesController.php';
 require_once __DIR__ . '/controllers/JournalController.php';
 
 // Routes de lecture (Mpiaro)
-Flight::route('GET /clients', [new ClientLectureController(), 'liste']);
+Flight::route('GET /clients', [new ClientController(), 'liste']);
 Flight::route('GET /clients/supprimes', [new ClientController(), 'listeSupprimes']);
 Flight::route('GET /clients/@id:[0-9]+/supprimer-definitivement', [new ClientController(), 'confirmerSuppressionDefinitive']);
 Flight::route('POST /clients/@id:[0-9]+/supprimer-definitivement', [new ClientController(), 'supprimerDefinitivement']);
@@ -21,7 +20,7 @@ Flight::route('POST /clients/@id:[0-9]+/restaurer', [new ClientController(), 're
 // avant la route /clients/@id de Mpiaro
 Flight::route('GET /clients/nouveau', [new ClientController(), 'nouveau']);
 Flight::route('POST /clients', [new ClientController(), 'creer']);
-Flight::route('GET /clients/@id:[0-9]+', [new ClientLectureController(), 'detail']);
+Flight::route('GET /clients/@id:[0-9]+', [new ClientController(), 'detail']);
 Flight::route('GET /clients/@id:[0-9]+/modifier', [new ClientController(), 'modifier']);
 Flight::route('POST /clients/@id:[0-9]+', [new ClientController(), 'mettreAJour']);
 Flight::route('GET /clients/@id:[0-9]+/supprimer', [new ClientController(), 'confirmerSuppression']);
