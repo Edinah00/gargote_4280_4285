@@ -23,7 +23,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 require_once __DIR__ . '/../app/erreurs.php';
 
-require_once __DIR__ . '/../app/services/Autorisation.php';
+require_once __DIR__ . '/../app/controllers/Autorisation.php';
 Flight::before('start', [Autorisation::class, 'verifier']);
 
 require __DIR__ . '/../app/routes.php';

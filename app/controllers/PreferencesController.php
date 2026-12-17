@@ -1,16 +1,16 @@
 <?php
-require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
+require_once __DIR__ . '/../models/UtilisateurModel.php';
 
 class PreferencesController
 {
-    private UtilisateurRepository $repo;
+    private UtilisateurModel $model;
 
-    public function __construct() { $this->repo = new UtilisateurRepository(); }
+    public function __construct() { $this->model = new UtilisateurModel(); }
 
     public function detail(): void
     {
         Flight::render('preferences/detail', [
-            'preferences' => $this->repo->preference($this->userId()),
+            'preferences' => $this->model->preference($this->userId()),
             'base' => $this->base(),
             'csrf' => $this->csrf(),
         ]);
@@ -28,7 +28,7 @@ class PreferencesController
             Flight::redirect('/preferences');
             return;
         }
-        $this->repo->enregistrerPreference($this->userId(), $langue, $notifications);
+        $this->model->enregistrerPreference($this->userId(), $langue, $notifications);
         $_SESSION['langue'] = $langue;
         $_SESSION['notifications'] = $notifications;
         $_SESSION['flash'] = 'Préférences enregistrées.';

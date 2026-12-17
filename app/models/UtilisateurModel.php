@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . '/../services/JournalActions.php';
+require_once __DIR__ . '/JournalModel.php';
 
 class ConflitEmailException extends RuntimeException {}
 
-class UtilisateurRepository
+class UtilisateurModel
 {
     private PDO $pdo;
 
@@ -227,7 +227,7 @@ class UtilisateurRepository
             }
 
             $this->mettreAJourMotDePasse((int) $jeton['utilisateur_id'], $hashMotDePasse);
-            JournalActions::enregistrer('mot_de_passe_reinitialise', 'utilisateur', (int) $jeton['utilisateur_id'], [], (int) $jeton['utilisateur_id']);
+            JournalModel::enregistrer('mot_de_passe_reinitialise', 'utilisateur', (int) $jeton['utilisateur_id'], [], (int) $jeton['utilisateur_id']);
             $this->pdo->commit();
             return true;
         } catch (Throwable $e) {
@@ -259,7 +259,7 @@ class UtilisateurRepository
 
             $stmt = $this->pdo->prepare('UPDATE utilisateur SET email = :email, email_verifie_le = :date, email_en_attente = NULL WHERE id = :id');
             $stmt->execute([':email' => $jeton['email'], ':date' => $date, ':id' => $jeton['utilisateur_id']]);
-            JournalActions::enregistrer('email_verifie', 'utilisateur', (int) $jeton['utilisateur_id'], [], (int) $jeton['utilisateur_id']);
+            JournalModel::enregistrer('email_verifie', 'utilisateur', (int) $jeton['utilisateur_id'], [], (int) $jeton['utilisateur_id']);
             $this->pdo->commit();
             return 'ok';
         } catch (PDOException $e) {
@@ -310,5 +310,24 @@ class UtilisateurRepository
         return (int) $this->pdo->query(
             "SELECT COUNT(*) FROM utilisateur u JOIN role r ON r.id = u.role_id WHERE lower(r.nom) = 'administrateur'"
         )->fetchColumn();
+    }
+
+    // ---- e-mail de démonstration (ancien EmailSimule) ----
+
+    public static function envoyerEmail(string $destinataire, string $sujet, string $lien): void
+    {
+        if (isset($lien[0]) && $lien[0] === '/') {
+            $base = rtrim((string) (getenv('GARGOTE_BASE_URL') ?: 'http://localhost:8001'), '/');
+            $lien = $base . $lien;
+        }
+        $dossier = dirname(__DIR__, 2) . '/var/outbox';
+        if (!is_dir($dossier) && !mkdir($dossier, 0700, true) && !is_dir($dossier)) {
+            throw new RuntimeException('La boîte e-mail de démonstration est inaccessible.');
+        }
+        $nom = date('Ymd-His') . '-' . bin2hex(random_bytes(5)) . '.txt';
+        $contenu = "À : {$destinataire}\nObjet : {$sujet}\nLien : {$lien}\n\n";
+        if (file_put_contents($dossier . '/' . $nom, $contenu, LOCK_EX) === false) {
+            throw new RuntimeException('Impossible de préparer l’e-mail de démonstration.');
+        }
     }
 }

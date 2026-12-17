@@ -1,17 +1,16 @@
 <?php
-require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
-require_once __DIR__ . '/../services/EmailSimule.php';
-require_once __DIR__ . '/../services/JournalActions.php';
+require_once __DIR__ . '/../models/UtilisateurModel.php';
+require_once __DIR__ . '/../models/JournalModel.php';
 
 class CompteController
 {
-    private UtilisateurRepository $repo;
+    private UtilisateurModel $model;
     // Hash valide sans importance (celui d'un compte de démonstration) : sert à
     // faire le même travail de calcul quand l'e-mail n'existe pas.
     private const FAUX_HASH = '$2y$10$jZc3fwHfBpmv4/4kgsnUi.f4Hukg7ve8Yo7HjF.Q2S/9JySTmG2Z6';
     public function __construct()
     {
-        $this->repo = new UtilisateurRepository();
+        $this->model = new UtilisateurModel();
     }
 
     // GET /inscription
@@ -47,13 +46,13 @@ class CompteController
         }
 
         // Tout nouvel inscrit reçoit le rôle le plus faible
-        $roleId = $this->repo->idRole('Utilisateur');
+        $roleId = $this->model->idRole('Utilisateur');
         if ($roleId === null) {
             throw new RuntimeException('Rôle Utilisateur manquant dans la base.');
         }
 
         try {
-            $utilisateurId = $this->repo->creer(
+            $utilisateurId = $this->model->creer(
                 $old['nom_utilisateur'],
                 $old['email'],
                 password_hash($mdp, PASSWORD_BCRYPT),
@@ -82,7 +81,7 @@ class CompteController
         if ($d['email'] === '' || mb_strlen($d['email']) > 150
             || !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Adresse e-mail invalide.';
-        } elseif ($this->repo->emailExiste($d['email'])) {
+        } elseif ($this->model->emailExiste($d['email'])) {
             $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
         }
 
@@ -142,13 +141,13 @@ class CompteController
             $errors['mot_de_passe'] = 'E-mail ou mot de passe incorrect.';
         }
         if ($errors) {
-            JournalActions::enregistrer('connexion_echouee', 'authentification');
+            JournalModel::enregistrer('connexion_echouee', 'authentification');
             formulaire_stocker_erreurs('auth:connexion', ['email' => $email], $errors);
             Flight::redirect('/connexion');
             return;
         }
 
-        $utilisateur = $this->repo->trouverParEmail($email);
+        $utilisateur = $this->model->trouverParEmail($email);
 
         // On vérifie TOUJOURS un hash, même si l'e-mail est inconnu :
         // le temps de réponse ne révèle pas si le compte existe.
@@ -156,7 +155,7 @@ class CompteController
         $ok   = password_verify($mdp, $hash);
 
         if ($utilisateur === null || !$ok) {
-            JournalActions::enregistrer('connexion_echouee', 'authentification');
+            JournalModel::enregistrer('connexion_echouee', 'authentification');
             formulaire_stocker_erreurs('auth:connexion', ['email' => $email], ['mot_de_passe' => 'E-mail ou mot de passe incorrect.']);
             Flight::redirect('/connexion');
             return;
@@ -179,11 +178,11 @@ class CompteController
             'role' => $utilisateur['role'],
             'email_verifie' => true,
         ];
-        $preferences = $this->repo->preference((int) $utilisateur['id']);
+        $preferences = $this->model->preference((int) $utilisateur['id']);
         $_SESSION['langue'] = $preferences['langue'];
         $_SESSION['notifications'] = (int) $preferences['notifications'];
 
-        JournalActions::enregistrer('connexion_reussie', 'utilisateur', (int) $utilisateur['id']);
+        JournalModel::enregistrer('connexion_reussie', 'utilisateur', (int) $utilisateur['id']);
 
         $_SESSION['flash'] = 'Bienvenue ' . $utilisateur['nom_utilisateur'] . '.';
         Flight::redirect('/clients');
@@ -210,8 +209,8 @@ class CompteController
     private function envoyerVerification(int $utilisateurId, string $email): void
     {
         $jeton = bin2hex(random_bytes(32));
-        $this->repo->enregistrerJeton('jeton_verification_email', $utilisateurId, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $email);
-        EmailSimule::envoyer($email, 'Vérifiez votre adresse e-mail', $this->base() . '/email-verification/' . $jeton);
+        $this->model->enregistrerJeton('jeton_verification_email', $utilisateurId, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $email);
+        UtilisateurModel::envoyerEmail($email, 'Vérifiez votre adresse e-mail', $this->base() . '/email-verification/' . $jeton);
     }
 
     private function base(): string

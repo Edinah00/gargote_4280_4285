@@ -1,21 +1,20 @@
 <?php
-require_once __DIR__ . '/../repositories/UtilisateurRepository.php';
-require_once __DIR__ . '/../services/JournalActions.php';
-require_once __DIR__ . '/../services/EmailSimule.php';
+require_once __DIR__ . '/../models/UtilisateurModel.php';
+require_once __DIR__ . '/../models/JournalModel.php';
 
 class UtilisateurAdminController
 {
     private const PAR_PAGE = 10;
-    private UtilisateurRepository $repo;
+    private UtilisateurModel $model;
 
     public function __construct()
     {
-        $this->repo = new UtilisateurRepository();
+        $this->model = new UtilisateurModel();
     }
 
     public function liste(): void
     {
-        $total = $this->repo->compterComptes();
+        $total = $this->model->compterComptes();
         $nbPages = max(1, (int) ceil($total / self::PAR_PAGE));
         $demande = filter_var(Flight::request()->query->page ?? 1, FILTER_VALIDATE_INT, [
             'options' => ['default' => 1, 'min_range' => 1],
@@ -23,7 +22,7 @@ class UtilisateurAdminController
         $page = min((int) $demande, $nbPages);
 
         Flight::render('utilisateurs/liste', [
-            'utilisateurs' => $this->repo->listeComptes($page, self::PAR_PAGE),
+            'utilisateurs' => $this->model->listeComptes($page, self::PAR_PAGE),
             'total' => $total,
             'page' => $page,
             'nbPages' => $nbPages,
@@ -60,11 +59,11 @@ class UtilisateurAdminController
         }
         if ($old['email'] === '' || mb_strlen($old['email']) > 150 || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Adresse e-mail invalide.';
-        } elseif ($this->repo->emailUtiliseParAutre($old['email'], $id)) {
+        } elseif ($this->model->emailUtiliseParAutre($old['email'], $id)) {
             $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
         }
         $roleId = filter_var($old['role_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $roles = $this->repo->listeRoles();
+        $roles = $this->model->listeRoles();
         $roleExiste = false;
         $nomRoleChoisi = '';
         foreach ($roles as $role) {
@@ -84,7 +83,7 @@ class UtilisateurAdminController
         }
         if (!$errors && mb_strtolower($compte['role']) === 'administrateur'
             && mb_strtolower($nomRoleChoisi) !== 'administrateur'
-            && $this->repo->nombreAdministrateurs() <= 1) {
+            && $this->model->nombreAdministrateurs() <= 1) {
             $errors['role_id'] = 'Le dernier administrateur ne peut pas perdre ce rôle.';
         }
 
@@ -95,7 +94,7 @@ class UtilisateurAdminController
         }
 
         try {
-            $this->repo->mettreAJourCompteAdmin($id, $old['nom_utilisateur'], $old['email'], (int) $roleId, $compte['email']);
+            $this->model->mettreAJourCompteAdmin($id, $old['nom_utilisateur'], $old['email'], (int) $roleId, $compte['email']);
         } catch (ConflitEmailException $e) {
             formulaire_stocker_erreurs('utilisateur:modifier:' . $id, $old, ['email' => 'Impossible d’enregistrer cette adresse e-mail.']);
             Flight::redirect('/utilisateurs/' . $id . '/modifier');
@@ -103,13 +102,13 @@ class UtilisateurAdminController
         }
 
         if ((int) $compte['role_id'] !== (int) $roleId) {
-            JournalActions::enregistrer('role_modifie', 'utilisateur', $id, ['ancien' => $compte['role'], 'nouveau' => $nomRoleChoisi]);
+            JournalModel::enregistrer('role_modifie', 'utilisateur', $id, ['ancien' => $compte['role'], 'nouveau' => $nomRoleChoisi]);
         }
         if ($compte['email'] !== $old['email']) {
             $jeton = bin2hex(random_bytes(32));
-            $this->repo->enregistrerJeton('jeton_verification_email', $id, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $old['email']);
-            EmailSimule::envoyer($old['email'], 'Confirmez votre nouvelle adresse e-mail', $this->base() . '/email-verification/' . $jeton);
-            JournalActions::enregistrer('email_changement_demande_admin', 'utilisateur', $id);
+            $this->model->enregistrerJeton('jeton_verification_email', $id, hash('sha256', $jeton), date('Y-m-d H:i:s', time() + 86400), $old['email']);
+            UtilisateurModel::envoyerEmail($old['email'], 'Confirmez votre nouvelle adresse e-mail', $this->base() . '/email-verification/' . $jeton);
+            JournalModel::enregistrer('email_changement_demande_admin', 'utilisateur', $id);
         }
 
         if ($id === $adminId) {
@@ -129,7 +128,7 @@ class UtilisateurAdminController
         Flight::render('utilisateurs/modifier', [
             'old' => $old,
             'errors' => $errors,
-            'roles' => $this->repo->listeRoles(),
+            'roles' => $this->model->listeRoles(),
             'csrf' => $_SESSION['csrf'],
             'id' => $id,
             'estCompteConnecte' => $id === (int) ($_SESSION['utilisateur']['id'] ?? 0),
@@ -140,7 +139,7 @@ class UtilisateurAdminController
 
     private function trouverOu404(int $id): array
     {
-        $compte = $this->repo->trouverCompte($id);
+        $compte = $this->model->trouverCompte($id);
         if ($compte === null) {
             Flight::notFound();
             exit;

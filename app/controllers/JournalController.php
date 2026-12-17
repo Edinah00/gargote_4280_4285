@@ -1,13 +1,13 @@
 <?php
-require_once __DIR__ . '/../repositories/JournalRepository.php';
+require_once __DIR__ . '/../models/JournalModel.php';
 
 class JournalController
 {
-    private JournalRepository $repo;
+    private JournalModel $model;
 
     public function __construct()
     {
-        $this->repo = new JournalRepository();
+        $this->model = new JournalModel();
     }
 
     public function liste(): void
@@ -29,10 +29,10 @@ class JournalController
             'date_debut' => $debut,
             'date_fin' => $fin,
         ];
-        $total = $this->repo->compter($criteres);
-        $entrees = $this->repo->liste($criteres, (int) $page, $parPage);
-        $actions = $this->repo->actions();
-        $utilisateurs = $this->repo->utilisateurs();
+        $total = $this->model->compter($criteres);
+        $entrees = $this->model->liste($criteres, (int) $page, $parPage);
+        $actions = $this->model->actions();
+        $utilisateurs = $this->model->utilisateurs();
         Flight::render('journal/liste', [
             'entrees' => $entrees, 'actions' => $actions, 'utilisateurs' => $utilisateurs,
             'filtres' => compact('action', 'utilisateurId', 'debut', 'fin'), 'criteresUrl' => $criteresUrl, 'total' => $total,

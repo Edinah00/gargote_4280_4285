@@ -1,5 +1,5 @@
 <?php
-class TableauBordRepository
+class TableauBordModel
 {
     private PDO $pdo;
 

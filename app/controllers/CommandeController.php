@@ -1,14 +1,14 @@
 <?php
-require_once __DIR__ . '/../repositories/CommandeRepository.php';
+require_once __DIR__ . '/../models/CommandeModel.php';
 
 class CommandeController
 {
     private const PAR_PAGE = 10;
-    private CommandeRepository $repo;
+    private CommandeModel $model;
 
     public function __construct()
     {
-        $this->repo = new CommandeRepository();
+        $this->model = new CommandeModel();
     }
 
     public function liste(): void
@@ -29,13 +29,13 @@ class CommandeController
         $ordre = liste_choix('ordre', ['asc', 'desc'], 'desc');
         $filtres = ['q' => $recherche, 'statut' => $statut, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'en_retard' => $enRetard];
         $criteres = $filtres + ['tri' => $tri, 'ordre' => $ordre];
-        $total = $this->repo->compter($utilisateurId, $filtres);
+        $total = $this->model->compter($utilisateurId, $filtres);
         $nbPages = max(1, (int) ceil($total / self::PAR_PAGE));
         $pageDemandee = filter_var(liste_get('page'), FILTER_VALIDATE_INT, ['options' => ['default' => 1, 'min_range' => 1]]);
         $page = min((int) $pageDemandee, $nbPages);
 
         Flight::render('commandes/liste', [
-            'commandes' => $this->repo->liste($page, self::PAR_PAGE, $utilisateurId, $criteres),
+            'commandes' => $this->model->liste($page, self::PAR_PAGE, $utilisateurId, $criteres),
             'total' => $total,
             'page' => $page,
             'nbPages' => $nbPages,
@@ -70,7 +70,7 @@ class CommandeController
 
         try {
             $utilisateur = Autorisation::utilisateur();
-            $this->repo->creer((int) $clientId, (int) $utilisateur['id'], $donnees['quantites']);
+            $this->model->creer((int) $clientId, (int) $utilisateur['id'], $donnees['quantites']);
             $_SESSION['flash'] = 'Commande créée.';
             Flight::redirect('/commandes');
         } catch (CommandeException $e) {
@@ -96,8 +96,8 @@ class CommandeController
 
         Flight::render('commandes/detail', [
             'commande' => $commande,
-            'lignes' => $this->repo->lignes((int) $id),
-            'historique' => $this->repo->historique((int) $id),
+            'lignes' => $this->model->lignes((int) $id),
+            'historique' => $this->model->historique((int) $id),
             'base' => $this->base(),
             'csrf' => $_SESSION['csrf'] ?? '',
             'peutModifier' => $peutModifier,
@@ -114,7 +114,7 @@ class CommandeController
             Autorisation::refuser('Cette commande n’est plus modifiable.');
         }
         $quantites = [];
-        foreach ($this->repo->lignes((int) $id) as $ligne) {
+        foreach ($this->model->lignes((int) $id) as $ligne) {
             $quantites[(string) $ligne['produit_id']] = (string) $ligne['quantite'];
         }
         [$old, $errors] = formulaire_recuperer('commande:modifier:' . (int) $id, ['quantites' => $quantites]);
@@ -132,7 +132,7 @@ class CommandeController
         $this->verifierCsrf($donnees['csrf']);
         $old = ['quantites' => $donnees['old_quantites']];
         try {
-            $this->repo->modifier($id, $donnees['quantites']);
+            $this->model->modifier($id, $donnees['quantites']);
             $_SESSION['flash'] = 'Commande modifiée.';
             Flight::redirect('/commandes');
         } catch (CommandeException $e) {
@@ -160,7 +160,7 @@ class CommandeController
         }
 
         try {
-            $this->repo->changerStatut($id, $nouveauStatut);
+            $this->model->changerStatut($id, $nouveauStatut);
             $_SESSION['flash'] = 'Statut de la commande mis à jour.';
         } catch (CommandeException $e) {
             $_SESSION['erreur'] = $e->getMessage();
@@ -172,8 +172,8 @@ class CommandeController
     {
         $this->csrf();
         Flight::render('commandes/nouveau', [
-            'clients' => $this->repo->clientsDisponibles(),
-            'produits' => $this->repo->produitsDisponibles(),
+            'clients' => $this->model->clientsDisponibles(),
+            'produits' => $this->model->produitsDisponibles(),
             'old' => $old,
             'errors' => $errors,
             'csrf' => $_SESSION['csrf'],
@@ -186,13 +186,13 @@ class CommandeController
     {
         $this->csrf();
         $quantites = [];
-        foreach ($this->repo->lignes($id) as $ligne) {
+        foreach ($this->model->lignes($id) as $ligne) {
             $quantites[(string) $ligne['produit_id']] = (string) $ligne['quantite'];
         }
         $old['quantites'] += $quantites;
         Flight::render('commandes/modifier', [
-            'commande' => $this->repo->trouver($id),
-            'lignes' => $this->repo->produitsPourModification($id),
+            'commande' => $this->model->trouver($id),
+            'lignes' => $this->model->produitsPourModification($id),
             'old' => $old,
             'errors' => $errors,
             'csrf' => $_SESSION['csrf'],
@@ -224,7 +224,7 @@ class CommandeController
 
     private function commandeAccessible(int $id): array
     {
-        $commande = $this->repo->trouver($id);
+        $commande = $this->model->trouver($id);
         if ($commande === null) {
             Flight::notFound();
             exit;
